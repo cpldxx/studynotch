@@ -37,7 +37,7 @@
     <h2 id="structure">Structure</h2>
     <figure>
       <div class="diagram">
-        <svg viewBox="0 0 1000 400" role="img" aria-label="Eight parts on this Mac, and the three AIs you may already use outside it. The only line leaving the Mac is the question going out from the AI connection.">
+        <svg viewBox="0 0 1000 400" role="img" aria-label="Eight parts on this Mac, and the four AIs you may already use outside it, any one of which is enough. The only line leaving the Mac is the question going out from the AI connection.">
           <defs><marker id="arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
           <rect class="zone-a" x="20" y="30" width="640" height="354" rx="12"/>
           <rect class="zone-b" x="760" y="30" width="220" height="354" rx="12"/>
@@ -83,10 +83,11 @@
           <text class="t" x="870" y="180" text-anchor="middle">Codex</text>
           <text class="s" x="870" y="199" text-anchor="middle">ChatGPT subscription</text>
           <rect class="box" x="780" y="232" width="180" height="56" rx="7"/>
-          <text class="t" x="870" y="256" text-anchor="middle">Claude API</text>
-          <text class="s" x="870" y="275" text-anchor="middle">API key</text>
-          <text class="s" x="870" y="332" text-anchor="middle">Any one of the three</text>
-          <text class="s" x="870" y="349" text-anchor="middle">is enough</text>
+          <text class="t" x="870" y="256" text-anchor="middle">Antigravity CLI</text>
+          <text class="s" x="870" y="275" text-anchor="middle">Gemini, Google account</text>
+          <rect class="box" x="780" y="308" width="180" height="56" rx="7"/>
+          <text class="t" x="870" y="332" text-anchor="middle">Claude API</text>
+          <text class="s" x="870" y="351" text-anchor="middle">API key</text>
 
           <line class="ln" x1="642" y1="250" x2="756" y2="250" marker-end="url(#arr-a)"/>
           <text class="l" x="700" y="241" text-anchor="middle">question + page</text>
@@ -94,7 +95,7 @@
           <text class="l" x="700" y="290" text-anchor="middle">answer</text>
         </svg>
       </div>
-      <figcaption>Only one line leaves the Mac. Nothing goes out from the distraction checks.</figcaption>
+      <figcaption>Any one of the four AIs is enough. Only one line leaves the Mac. Nothing goes out from the distraction checks.</figcaption>
     </figure>
 
     <h2 id="ask">The path of one question</h2>
@@ -168,8 +169,8 @@
         <tbody>
           <tr><td>Apps and sites you visited</td><td>Only in memory, then gone</td><td>Never</td></tr>
           <tr><td>Session history</td><td><code>~/StudyNotch/sessions.jsonl</code></td><td>Never</td></tr>
-          <tr><td>Course PDFs and extracted text</td><td><code>Courses/&lt;course&gt;/materials/</code></td><td>Only the one page that matches a question</td></tr>
-          <tr><td>Questions and answers</td><td><code>Courses/&lt;course&gt;/log/</code></td><td>To the AI, when you ask</td></tr>
+          <tr><td>Course PDFs and extracted text</td><td><code>Courses/&lt;course&gt;/materials/</code> and <code>text/</code></td><td>The page that matches a question, and any page the AI opens to answer it</td></tr>
+          <tr><td>Questions and answers</td><td><code>Courses/&lt;course&gt;/log/</code>. A question kept in the Claude app is also in Claude Code’s own history, <code>~/.claude/projects</code></td><td>To the AI, when you ask</td></tr>
           <tr><td>Course profile: how the course is graded and tested</td><td><code>Courses/&lt;course&gt;/profile.md</code></td><td>With each question in that course; written from the first pages of its outline, quizzes and exams when you ask</td></tr>
           <tr><td>Course memory: a line per question asked in the course</td><td><code>Courses/&lt;course&gt;/memory.md</code></td><td>Its latest 15 lines, with each question in that course</td></tr>
           <tr><td>Captures</td><td><code>~/StudyNotch/Captures/</code>, deleted after a week</td><td>To the AI, when you ask</td></tr>
