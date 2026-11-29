@@ -103,7 +103,7 @@
       <table>
         <thead><tr><th>AI</th><th>What it may open</th><th>Tried for real</th></tr></thead>
         <tbody>
-          <tr><td><strong>Claude</strong></td><td>The course’s <code>text</code> and <code>materials</code> folders, and nothing else: a file outside them is refused.</td><td>Yes</td></tr>
+          <tr><td><strong>Claude</strong></td><td>The course’s <code>text</code> and <code>materials</code> folders. A question kept in the Claude app works in the course’s own folder, which also holds its notes, memory and log. A file outside is refused.</td><td>Yes</td></tr>
           <tr><td><strong>ChatGPT</strong></td><td>It is started in the course’s <code>text</code> folder and can’t change anything. Its read-only mode doesn’t fence it off from other files on the Mac.</td><td>Yes</td></tr>
           <tr><td><strong>Gemini</strong></td><td>The same two folders are added to its workspace.</td><td>Not yet</td></tr>
         </tbody>
@@ -114,8 +114,8 @@
     <p>The Claude app keeps the official Claude Code tool inside its own folder, signed in to the same account as the app. Each time you ask, StudyNotch runs that tool once in the background and shows only the answer in the question window.</p>
     <ul>
       <li>It never clicks the Claude app’s window or reads its screen. The app doesn’t even need to be open.</li>
-      <li>The tool gets read-only access to the course’s <code>text</code> and <code>materials</code> folders, and to a capture if there is one. Outside a course (General) it can’t read any file.</li>
-      <li>Running commands, editing files and web search are turned off. Conversations aren’t saved.</li>
+      <li>The tool gets read-only access to the course’s files (above), and to a capture if there is one. Outside a course (General) it can’t read any file.</li>
+      <li>Running commands, editing files and web search are turned off. The conversation is saved only as the session the Claude app shows (above). With a sign-in kept only for StudyNotch, or with “Keep questions in the Claude app” off, Claude Code saves nothing.</li>
     </ul>
     <p>If you installed <a href="https://code.claude.com/docs/en/setup">Claude Code</a> on its own and signed in from the Terminal, without the Claude app, it uses that instead.</p>
 
