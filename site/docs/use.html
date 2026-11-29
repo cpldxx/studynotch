@@ -109,7 +109,7 @@
       <table>
         <thead><tr><th>Key</th><th>Meaning</th></tr></thead>
         <tbody>
-          <tr><td><code>presets</code></td><td>The list of courses: each course’s name, and the places allowed only in that course.</td></tr>
+          <tr><td><code>presets</code></td><td>The list of courses: each course’s name, the places allowed only in that course, and its linked folders (<code>folders</code>). Change them on the Add tab rather than here.</td></tr>
           <tr><td><code>sessionMinutes</code></td><td>Session length. The value you pick in the notch is saved here.</td></tr>
           <tr><td><code>allowAlways</code></td><td>Places that are always allowed. An entry with a dot is a site; one without is an app name.</td></tr>
           <tr><td><code>distractions</code></td><td>Places that count as distractions.</td></tr>
@@ -118,7 +118,8 @@
           <tr><td><code>offerOutsideSession</code></td><td>Whether a screenshot opens the question window outside a session too. Off by default.</td></tr>
           <tr><td><code>sounds</code></td><td>Whether the island plays quiet macOS system sounds. On by default.</td></tr>
           <tr><td><code>display</code></td><td>Which screen the island lives on. <code>notch</code> (default) is the screen with a notch, or the one with the menu bar if none has a notch. <code>main</code> is the screen with the menu bar; <code>mouse</code> is the screen with the pointer.</td></tr>
-          <tr><td><code>ai.provider</code></td><td><code>auto</code>, <code>claude-cli</code>, <code>codex-cli</code> or <code>api-key</code>.</td></tr>
+          <tr><td><code>ai.provider</code></td><td>The connected AI: <code>claude-cli</code>, <code>codex-cli</code>, <code>gemini-cli</code> or <code>api-key</code>. Empty means none is connected.</td></tr>
+          <tr><td><code>ai.keepInClaude</code></td><td>Whether each Claude question is kept in the Claude app. On by default; it applies only to the account the Claude app is signed in with. The same as “Keep questions in the Claude app” in the menu bar icon.</td></tr>
         </tbody>
       </table>
     </div>
