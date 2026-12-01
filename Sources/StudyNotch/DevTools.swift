@@ -1592,6 +1592,19 @@ extension DevTools {
         let spaced = show("Then $a + b$ and $ c $ and \\(d\\).")
         check("math with spaces inside is still math", spaced.count >= 2 && spaced.text.contains("Then"))
 
+        // Code is shown as written, dollar signs and all.
+        let r = show("In R:\n\n```r\nmean(df$age) + sd(df$age)\n```\n\nso the mean is $\\bar x$.")
+        check("a dollar in a code block is not math", r.count == 1 && r.text.contains("mean(df$age) + sd(df$age)"))
+        let typed = show("Type `$\\frac{a}{b}$` to get $\\frac{a}{b}$, or `$$x^2$$` on its own line.")
+        check("LaTeX typed out in backticks is shown as written", typed.count == 1
+              && typed.text.contains("$\\frac{a}{b}$") && typed.text.contains("$$x^2$$"))
+        let streaming = show("```r\nx <- df$a + df$b\ny <- df$c", count: ".katex, pre")
+        check("a code block still coming in is not math", streaming.count == 1 && streaming.text.contains("df$a + df$b"))
+        let empty = show("```\n```\n\nThen $y^2$ and `df$a + df$b`.", count: ".katex, code")
+        check("math after an empty code block is still math", empty.count == 3 && empty.text.contains("df$a + df$b"))
+        let listed = show("1. Run this:\n\n    ```r\n    df$a + df$b\n    ```\n\n2. Then $z$ is the sum.", count: ".katex, pre")
+        check("a code block inside a list is not math", listed.count == 2 && listed.text.contains("df$a + df$b"))
+
         // A link opens in the browser; the answer stays where it is.
         var opened: [URL] = []
         coordinator.open = { opened.append($0) }

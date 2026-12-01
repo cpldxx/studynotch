@@ -113,8 +113,15 @@ struct AnswerWebView: NSViewRepresentable {
         return /^<\/?(sub|sup|br)\s*\/?>$/i.test(text.trim()) ? text : esc(text);
       } } });
       function render(md) {
-        var math = [];
-        function keep(tex, display) { math.push({ t: tex.replace(/@@D@@/g, '\\$'), d: display }); return '@@M' + (math.length - 1) + '@@'; }
+        var math = [], code = [];
+        // Code is shown as written: R's df$age, a shell's $HOME or LaTeX typed out in backticks is
+        // never typeset. Code blocks (closed, or still coming in) and code spans are set aside
+        // before math is looked for, and put back before the Markdown is read.
+        function hide(m) { code.push(m); return '@@C' + (code.length - 1) + '@@'; }
+        function unhide(s) { return s.replace(/@@C(\d+)@@/g, function (m, i) { return code[+i]; }); }
+        md = md.replace(/^[ \t]*(`{3,}|~{3,})[^`\n]*$(?:\n(?:[\s\S]*?\n)??[ \t]*\1[`~]*[ \t]*$|[\s\S]*)/gm, hide);
+        md = md.replace(/(`+)(?!`)[^\n]*?[^`\n]\1(?!`)/g, hide);
+        function keep(tex, display) { math.push({ t: unhide(tex).replace(/@@D@@/g, '\\$'), d: display }); return '@@M' + (math.length - 1) + '@@'; }
         // "\$" is a dollar sign, not the start of math ("\\" is still a line break).
         md = md.replace(/\\\\|\\\$/g, function (m) { return m === '\\$' ? '@@D@@' : m; });
         md = md.replace(/\$\$([\s\S]+?)\$\$/g, function (m, a) { return keep(a, true); });
@@ -123,7 +130,7 @@ struct AnswerWebView: NSViewRepresentable {
         // Inline math hugs its dollar signs and isn't followed by a digit, so the two prices in
         // "costs $95 today and pays $100" are not read as one formula.
         md = md.replace(/\$([^\$\n\s](?:[^\$\n]*?[^\$\n\s])?)\$(?!\d)/g, function (m, a) { return keep(a, false); });
-        md = md.replace(/@@D@@/g, '\\$');
+        md = unhide(md.replace(/@@D@@/g, '\\$'));
         var html = window.marked ? marked.parse(md) : esc(md).replace(/\n/g, '<br>');
         html = html.replace(/@@M(\d+)@@/g, function (m, i) {
           var x = math[+i];
