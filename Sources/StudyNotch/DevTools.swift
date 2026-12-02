@@ -831,6 +831,14 @@ enum DevTools {
         let days = StudyStats.week(records, now: base)
         check("record: seven days ending today", days.count == 7 && days.last?.minutes == 60 && days[4].minutes == 30
               && days.reduce(0) { $0 + $1.minutes } == 90)
+        // A 50-minute session from 23:00; the lid was closed before it ended and opened at 8:00.
+        let night = ActiveSession(preset: Preset(id: "A", course: "A", task: "", minutes: 50), start: cal(2026, 11, 18, 23),
+                                  deadline: cal(2026, 11, 18, 23).addingTimeInterval(50 * 60), focusSeconds: 30 * 60)
+        let slept = AppModel.record(of: night, at: cal(2026, 11, 19, 8))
+        check("record: a session the Mac slept through ends at its own end, on its own day",
+              slept.end == night.deadline && StudyStats.today([slept], now: cal(2026, 11, 19, 8)).minutes == 0
+              && StudyStats.week([slept], now: cal(2026, 11, 19, 8))[5].minutes == 30
+              && AppModel.record(of: night, at: night.start.addingTimeInterval(600)).end == night.start.addingTimeInterval(600))
 
         // Prompt
         let prompt = Prompts.user(course: course, note: "Notation: grad f", located: hit, quote: "f is differentiable",

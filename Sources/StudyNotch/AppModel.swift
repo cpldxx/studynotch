@@ -1048,12 +1048,18 @@ final class AppModel: ObservableObject {
         start(course: course)
     }
 
+    /// Pure: the line the session log keeps for a session that ends at `now`. A session never ends
+    /// after its deadline: when the Mac slept through the end, the clock only finishes it on waking,
+    /// and the morning after must not get the night's minutes.
+    static func record(of s: ActiveSession, at now: Date) -> SessionRecord {
+        SessionRecord(course: s.preset.course, task: s.preset.task, start: s.start, end: min(now, s.deadline),
+                      plannedMinutes: s.preset.minutes, focusSeconds: s.focusSeconds,
+                      distractSeconds: s.distractSeconds, questions: s.questions)
+    }
+
     private func finishSession(auto: Bool, quietly: Bool = false) {
         guard let s = session else { return }
-        let record = SessionRecord(course: s.preset.course, task: s.preset.task, start: s.start, end: Date(),
-                                   plannedMinutes: s.preset.minutes, focusSeconds: s.focusSeconds,
-                                   distractSeconds: s.distractSeconds, questions: s.questions)
-        SessionLog.append(record)
+        SessionLog.append(Self.record(of: s, at: Date()))
         summary = SessionSummary(preset: s.preset, focusMinutes: Int((Double(s.focusSeconds) / 60).rounded()),
                                  distractMinutes: Int((Double(s.distractSeconds) / 60).rounded()), questions: s.questions)
         session = nil
