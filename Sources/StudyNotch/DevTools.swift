@@ -700,6 +700,20 @@ enum DevTools {
         let both = Prompts.compose(preset: Prompts.example, extra: "in two variables")
         check("send: preset plus typed", both?.prompt.contains(Prompts.example.prompt) == true && both?.prompt.contains("in two variables") == true
               && both?.display == "Example · in two variables")
+        // "Try again" on a question the student typed with nothing picked. No AI is connected here,
+        // so nothing is sent: both tries must stop at "connect an AI", not at "nothing to explain".
+        let asking = AppModel(preview: true)
+        asking.previewChoices = [:]
+        if asking.activeAI == nil {
+            asking.thread = AskThread()
+            asking.ask(prompt: "why is it continuous?", display: "why is it continuous?", typed: "why is it continuous?")
+            let first = asking.thread?.errorAction
+            asking.retry()
+            check("try again: a typed question is sent again, not refused as nothing picked",
+                  first == .setupAI && asking.thread?.errorAction == .setupAI && asking.thread?.question == "why is it continuous?")
+        } else {
+            check("try again: the test model has no AI connected", false)
+        }
 
         // Claude that ships inside the Claude desktop app
         let fakeHome = home.appendingPathComponent("fakehome")

@@ -1262,9 +1262,10 @@ final class AppModel: ObservableObject {
         answerHeight = 40
 
         // Nothing to explain: no picked text, no screenshot, nothing typed, no earlier answer.
-        // Don't send an empty question; say what is missing.
+        // Don't send an empty question; say what is missing. What was typed is read from the
+        // thread, so "Try again" on a typed question sends it again.
         let hasSource = !(t.quote ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || t.imagePath != nil || !t.history.isEmpty || !(typed ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || t.imagePath != nil || !t.history.isEmpty || !t.typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if !hasSource {
             t.busy = false
             t.status = nil
