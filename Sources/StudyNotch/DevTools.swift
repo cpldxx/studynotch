@@ -484,6 +484,12 @@ enum DevTools {
               adding.staged.count == 2 && adding.newCourseName == "Linear Algebra" && adding.hasCourseDraft && adding.holdsOpen)
         adding.outsideClick()
         check("new course: picking up a file in another app doesn't fold the Add tab", adding.mode == .add && adding.staged.count == 2)
+        // Signing in from a tile takes clicks in the browser; the card has to be there to connect it after.
+        check("setup: a click in another app keeps the card while a sign-in started from a tile is open",
+              !AppModel.foldsOnOutsideClick(.setup, signingIn: true))
+        check("setup: with no sign-in waiting, a click in another app still closes the card",
+              AppModel.foldsOnOutsideClick(.setup, signingIn: false) && AppModel.foldsOnOutsideClick(.home, signingIn: true)
+              && !AppModel.foldsOnOutsideClick(.add, signingIn: false))
         adding.collapse()
         check("new course: closed without Add, the picked ones are gone and nothing was made",
               adding.staged.isEmpty && adding.newCourseName.isEmpty && adding.config.courses == ["General"]

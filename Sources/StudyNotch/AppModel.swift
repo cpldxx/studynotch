@@ -463,20 +463,34 @@ final class AppModel: ObservableObject {
     func outsideClick() {
         // `--uitest` clicks inside the island by itself; the person's own clicks elsewhere mustn't fold it.
         if UITest.active { return }
+        guard Self.foldsOnOutsideClick(mode, signingIn: waitingFor != nil) else { return }
         switch mode {
-        case .add:
-            // The Add tab is where things are dragged in from other apps: a click out there
-            // (picking up a file in Finder) must not fold it. It closes with ✕, a tab, or by itself.
-            break
-        case .home, .record, .summary, .greeting:
-            collapse()
         case .setup:
             closeSetup()
         case .nudge:
             if let n = nudge { cooldown[n.target] = Date().addingTimeInterval(600) }
             collapse()
+        default:
+            collapse()
+        }
+    }
+
+    /// Pure: whether a click in another app folds the opened island.
+    static func foldsOnOutsideClick(_ mode: IslandMode, signingIn: Bool) -> Bool {
+        switch mode {
+        case .add:
+            // The Add tab is where things are dragged in from other apps: a click out there
+            // (picking up a file in Finder) must not fold it. It closes with ✕, a tab, or by itself.
+            return false
+        case .setup:
+            // A sign-in or download started from a tile happens in the browser and Terminal, and
+            // takes clicks there. The card stays to connect the AI when it is done (`waitingFor`);
+            // ✕ and Done still close it, and it lets go after ten minutes.
+            return !signingIn
+        case .home, .record, .summary, .greeting, .nudge:
+            return true
         case .idle, .compact:
-            break
+            return false
         }
     }
 
