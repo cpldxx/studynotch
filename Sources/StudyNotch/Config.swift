@@ -9,6 +9,8 @@ enum Paths {
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("StudyNotch", isDirectory: true)
     }()
     static var config: URL { root.appendingPathComponent("config.json") }
+    /// A config.json that couldn't be read, kept before anything was saved over it.
+    static var unreadableConfig: URL { root.appendingPathComponent("config-unreadable.json") }
     static var courses: URL { root.appendingPathComponent("Courses", isDirectory: true) }
     static var sessions: URL { root.appendingPathComponent("sessions.jsonl") }
     static var captures: URL { root.appendingPathComponent("Captures", isDirectory: true) }
@@ -256,11 +258,11 @@ extension AppConfig {
 enum ConfigStore {
     static func load() -> AppConfig {
         Paths.ensure()
-        guard let data = try? Data(contentsOf: Paths.config) else {
+        guard FileManager.default.fileExists(atPath: Paths.config.path) else {
             save(.default)
             return .default
         }
-        guard let config = try? JSONDecoder().decode(AppConfig.self, from: data) else {
+        guard let config = read() else {
             // A broken file is left alone so the user's edits are not lost.
             dlog("config.json could not be read; using defaults for this run")
             return .default
@@ -268,8 +270,24 @@ enum ConfigStore {
         return config
     }
 
+    /// config.json is there but can't be read: usually a mistake made while editing it by hand.
+    static var unreadable: Bool {
+        FileManager.default.fileExists(atPath: Paths.config.path) && read() == nil
+    }
+
+    private static func read() -> AppConfig? {
+        guard let data = try? Data(contentsOf: Paths.config) else { return nil }
+        return try? JSONDecoder().decode(AppConfig.self, from: data)
+    }
+
     static func save(_ config: AppConfig) {
         Paths.ensure()
+        if unreadable {
+            // Kept, not written over: it holds the student's own edits, mistake and all.
+            try? FileManager.default.removeItem(at: Paths.unreadableConfig)
+            try? FileManager.default.moveItem(at: Paths.config, to: Paths.unreadableConfig)
+            dlog("config.json could not be read; kept it as config-unreadable.json")
+        }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         guard let data = try? encoder.encode(config) else { return }

@@ -52,6 +52,23 @@ enum DevTools {
         check("partial config fills defaults", decoded?.presets.first?.course == "PHYS 121"
               && decoded?.presets.first?.task == "Focus" && decoded?.nudgeAfterSeconds == 30
               && decoded?.breakMinutes == 5 && decoded?.distractions.isEmpty == false)
+        // A hand edit with a mistake in it (here a missing comma) is never lost or swapped in.
+        let broken = #"{"presets":[{"course":"PHYS 121","minutes":40}] "sessionMinutes":25}"#
+        let aside = Paths.root.appendingPathComponent("config-unreadable.json")
+        try? Data(broken.utf8).write(to: Paths.config)
+        let reloading = AppModel(preview: true)
+        reloading.config.presets.append(Preset(id: "MATH 237", course: "MATH 237", task: "", minutes: 50))
+        reloading.reloadConfig()
+        check("unreadable config: Reload settings keeps the courses in use and says so",
+              reloading.config.courses == ["General", "MATH 237"] && reloading.notice != "Settings reloaded"
+              && (try? String(contentsOf: Paths.config, encoding: .utf8)) == broken)
+        var inUse = ConfigStore.load()
+        inUse.breakMinutes = 7
+        ConfigStore.save(inUse)
+        check("unreadable config is kept aside before a save writes over it",
+              (try? String(contentsOf: aside, encoding: .utf8)) == broken && ConfigStore.load().breakMinutes == 7)
+        try? FileManager.default.removeItem(at: aside)
+        ConfigStore.save(.default)
 
         // Off-task rules
         let config = AppConfig.default

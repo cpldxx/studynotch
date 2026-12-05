@@ -100,4 +100,4 @@ Questions asked with Claude are also kept by Claude Code itself, in `~/.claude/p
 - `sounds`: small macOS system sounds. On by default.
 - `display`: `notch` (default), `main` (the menu bar screen) or `mouse` (the screen with the pointer).
 
-After editing by hand, choose Reload settings in the menu bar icon.
+After editing by hand, choose Reload settings in the menu bar icon. If the file has a mistake in it, the settings in use stay and the island says so; and if StudyNotch has to save while the file can’t be read, it first keeps your file as `config-unreadable.json`.

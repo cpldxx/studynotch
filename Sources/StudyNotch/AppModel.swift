@@ -1755,6 +1755,12 @@ final class AppModel: ObservableObject {
     }
 
     func reloadConfig() {
+        // The defaults in place of a file with a mistake in it would hide every course and
+        // disconnect the AI, so the settings in use stay until the file is fixed.
+        guard !ConfigStore.unreadable else {
+            showNotice("Settings not reloaded: config.json has a mistake")
+            return
+        }
         config = ConfigStore.load()
         showNotice("Settings reloaded")
     }
