@@ -219,7 +219,7 @@ final class AppModel: ObservableObject {
     /// Which Add page was open last (nil = new course), so a drag from Finder comes back to it.
     private var lastAdd: (course: String?, at: Date)?
     private var waitingAccount: AIAccount = .mac
-    private var testToken = 0
+    private(set) var testToken = 0
 
     init(preview: Bool = false) {
         previewMode = preview
@@ -1531,7 +1531,7 @@ final class AppModel: ObservableObject {
     func connect(_ kind: AIKind, account: AIAccount? = nil) {
         let account = account ?? tileAccount(kind)
         confirming = nil
-        test = .idle
+        forgetTest()
         config.ai.provider = kind.rawValue
         config.ai.account = (kind.hasOwnAccount ? account : .mac).rawValue
         ConfigStore.save(config)
@@ -1545,8 +1545,7 @@ final class AppModel: ObservableObject {
     /// signed out with it; the Mac's own sign-ins are never touched.
     func disconnect() {
         confirming = nil
-        test = .idle
-        testToken += 1
+        forgetTest()
         guard let kind = connectedAI else { return }
         let own = connectedAccount == .own
         dlog("ai disconnected: \(kind.rawValue)")
@@ -1562,7 +1561,7 @@ final class AppModel: ObservableObject {
     /// sign-in is done.
     func useAnotherAccount(_ kind: AIKind) {
         confirming = nil
-        test = .idle
+        forgetTest()
         if kind.hasOwnAccount {
             AIEngine.shared.signOutOwn(kind) { [weak self] in self?.signIn(kind) }
         } else if kind == .geminiCLI, let path = CLILocator.shared.path("agy") {
@@ -1637,6 +1636,13 @@ final class AppModel: ObservableObject {
             AIEngine.shared.cancel()
             self.test = .failed("\(kind.label) didn’t answer in 90 seconds.")
         }
+    }
+
+    /// The test's line goes, and so does its answer if it is still on the way: it was asked of the
+    /// connection before, and would otherwise show up under the one made since.
+    private func forgetTest() {
+        test = .idle
+        testToken += 1
     }
 
     /// Pure: what a passed test says. The reply is the AI's own words, cut short.

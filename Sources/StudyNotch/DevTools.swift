@@ -267,6 +267,15 @@ enum DevTools {
                 == "Real answer from Claude in 2.3 s: “Connected to StudyNotch”"
               && SetupPage.aiLine(.running).hasPrefix("Sending one real question")
               && SetupPage.aiLine(.failed("Claude didn’t answer: x")) == "Claude didn’t answer: x")
+        // No question is sent: the test only looks "running", and its answer would be dropped.
+        let testing = AppModel(preview: true)
+        testing.config.ai.provider = AIKind.claudeCLI.rawValue
+        testing.test = .running
+        let asked = testing.testToken
+        testing.connect(.codexCLI, account: .mac)
+        check("connection test: connecting another AI drops the answer still on the way",
+              testing.test == .idle && testing.testToken != asked && testing.connectedAI == .codexCLI)
+        ConfigStore.save(.default)
         check("sign-in: Claude's status JSON", AIEngine.claudeSignedIn(#"{"loggedIn": true, "authMethod": "claude.ai"}"#)
               && !AIEngine.claudeSignedIn(#"{"loggedIn": false}"#) && !AIEngine.claudeSignedIn("error"))
         check("sign-in: ChatGPT's status line", AIEngine.codexSignedIn(status: 0, text: "Logged in using ChatGPT")
