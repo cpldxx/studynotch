@@ -645,10 +645,13 @@ final class CourseStore {
         if let quote, !quote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             line += " · “\(oneLine(quote, 70))”"
         }
+        let markup = CharacterSet(charactersIn: " *_`")
         let source = answer.components(separatedBy: "\n").reversed()
-            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " *_`")) }
+            .map { $0.trimmingCharacters(in: markup) }
             .first { $0.hasPrefix("Source:") }
-            .map { String($0.dropFirst("Source:".count)).trimmingCharacters(in: .whitespaces) }
+            // "**Source:** …" leaves the label's closing stars, and the file name may be code.
+            .map { String($0.dropFirst("Source:".count)).replacingOccurrences(of: "`", with: "")
+                .replacingOccurrences(of: "**", with: "").trimmingCharacters(in: markup) }
         if let source, !source.isEmpty { line += " · \(oneLine(source, 60))" }
         return line
     }

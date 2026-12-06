@@ -487,6 +487,15 @@ enum DevTools {
         check("memory: one line per answer, with the question, the picked text and where the answer came from",
               remembered.hasPrefix("- ") && remembered.hasSuffix(" · I don’t get this · “If f is differentiable” · Lecture 9.pdf p.2")
               && !CourseStore.memoryLine(date: Date(), question: "Example", quote: nil, answer: "No source line").contains("“"))
+        // Answers are Markdown: the label is often bold on its own, and the file name may be code.
+        check("memory: where the answer came from is kept without the answer's Markdown",
+              ["**Source:** Lecture 9.pdf p.2", "*Source:* Lecture 9.pdf p.2", "__Source:__ Lecture 9.pdf p.2",
+               "Source: `Lecture 9.pdf` p.2", "Source: **Lecture 9.pdf p.2**"].allSatisfy {
+                  CourseStore.memoryLine(date: Date(), question: "Why?", quote: nil, answer: "It holds.\n\n" + $0)
+                      .hasSuffix(" · Why? · Lecture 9.pdf p.2")
+              }
+              && CourseStore.memoryLine(date: Date(), question: "Why?", quote: nil, answer: "**Source:** Week_3_notes.pdf p.4")
+                  .hasSuffix(" · Why? · Week_3_notes.pdf p.4"))
         CourseStore.shared.remember(course: "PROJ 1", line: "- 2026-11-24 · A")
         CourseStore.shared.remember(course: "PROJ 1", line: "- 2026-11-25 · B")
         check("memory: kept in the course's own folder, oldest first", CourseStore.shared.memory("PROJ 1") == ["- 2026-11-24 · A", "- 2026-11-25 · B"])
