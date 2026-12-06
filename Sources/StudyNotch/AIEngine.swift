@@ -785,12 +785,20 @@ final class AIEngine {
 
     // MARK: - Running the tools
 
+    /// The longest a tool may take over one question.
+    static let timeLimit: Double = 180
+
+    /// What the question window says when the time limit stopped a tool. Whatever it wrote
+    /// before that is only the start of an answer.
+    static let stoppedMessage = "Stopped after 3 minutes, before the answer was finished. Try again."
+
     /// Reads a tool's output line by line, set up before it runs. It ends once the tool has exited
     /// and both outputs have reached their end, so the last lines written just before the exit (the
     /// end of an answer, or why it failed) are never dropped. A helper the tool left running can
-    /// hold the outputs open; then it ends `grace` seconds after the exit.
-    static func readOutput(of p: Process, stdout: Pipe, stderr: Pipe, grace: Double = 2,
-                           onLine: @escaping (String) -> Void, onExit: @escaping (Int32, String) -> Void) {
+    /// hold the outputs open; then it ends `grace` seconds after the exit. A tool still running
+    /// after `limit` seconds is stopped, and `onExit`'s last value says so.
+    static func readOutput(of p: Process, stdout: Pipe, stderr: Pipe, grace: Double = 2, limit: Double = timeLimit,
+                           onLine: @escaping (String) -> Void, onExit: @escaping (Int32, String, Bool) -> Void) {
         // Everything below runs on `queue`, one thing at a time.
         let queue = DispatchQueue(label: "studynotch.ai.read")
         var buffer = Data()
@@ -798,6 +806,7 @@ final class AIEngine {
         var outputOpen = true, errorsOpen = true
         var status: Int32?
         var ended = false
+        var stopped = false
         func end(force: Bool) {
             guard !ended, let status, force || (!outputOpen && !errorsOpen) else { return }
             ended = true
@@ -806,7 +815,7 @@ final class AIEngine {
             if let rest = String(data: buffer, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines), !rest.isEmpty {
                 onLine(rest)
             }
-            onExit(status, lastLine(errors))
+            onExit(status, lastLine(errors), stopped)
         }
         stdout.fileHandleForReading.readabilityHandler = { handle in
             let chunk = handle.availableData
@@ -839,6 +848,12 @@ final class AIEngine {
             queue.async { status = code; end(force: false) }
             queue.asyncAfter(deadline: .now() + grace) { end(force: true) }
         }
+        // Counted from just before the tool starts; one that never started isn't running then.
+        queue.asyncAfter(deadline: .now() + limit) { [weak p] in
+            guard !ended, let p, p.isRunning else { return }
+            stopped = true
+            p.terminate()
+        }
     }
 
     /// Writes the question into a tool's input, then closes it. A tool that ends without reading
@@ -851,8 +866,9 @@ final class AIEngine {
         try? handle.close()
     }
 
+    /// `onExit` gets the exit code, the last error line, and whether the time limit stopped it.
     private func launch(path: String, arguments: [String], input: String,
-                        onLine: @escaping (String) -> Void, onExit: @escaping (Int32, String) -> Void) {
+                        onLine: @escaping (String) -> Void, onExit: @escaping (Int32, String, Bool) -> Void) {
         Paths.ensure()
         let p = Process()
         p.executableURL = URL(fileURLWithPath: path)
@@ -872,16 +888,13 @@ final class AIEngine {
         do {
             try p.run()
         } catch {
-            onExit(-1, "Couldn’t run it: \(error.localizedDescription)")
+            onExit(-1, "Couldn’t run it: \(error.localizedDescription)", false)
             return
         }
         process = p
         // Off the main thread: a long question waits in the pipe until the tool reads it.
         let handle = stdin.fileHandleForWriting
         DispatchQueue.global(qos: .userInitiated).async { Self.send(input, to: handle) }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 180) { [weak p] in
-            if let p, p.isRunning { p.terminate() }
-        }
     }
 
     private func runClaude(_ r: AIRequest, emit: @escaping (AIEvent) -> Void) {
@@ -898,10 +911,13 @@ final class AIEngine {
                 if case .failed = event { finished = true }
                 emit(event)
             }
-        }, onExit: { status, errorLine in
+        }, onExit: { status, errorLine, stopped in
             guard !finished else { return }
             finished = true
-            if !state.text.isEmpty {
+            if stopped {
+                // Its text so far is the start of an answer, not one to show, keep or remember.
+                emit(.failed(Self.stoppedMessage))
+            } else if !state.text.isEmpty {
                 emit(.done)
             } else if errorLine.isEmpty {
                 emit(.failed("Claude Code didn’t answer (exit code \(status))."))
@@ -925,10 +941,12 @@ final class AIEngine {
                 if case .failed = event { finished = true }
                 emit(event)
             }
-        }, onExit: { status, errorLine in
+        }, onExit: { status, errorLine, stopped in
             guard !finished else { return }
             finished = true
-            if answered {
+            if stopped {
+                emit(.failed(Self.stoppedMessage))
+            } else if answered {
                 emit(.done)
             } else if errorLine.isEmpty {
                 emit(.failed("Codex didn’t answer (exit code \(status))."))
@@ -950,10 +968,12 @@ final class AIEngine {
             if finished { return }
             answered = true
             emit(.delta(line + "\n"))
-        }, onExit: { status, errorLine in
+        }, onExit: { status, errorLine, stopped in
             guard !finished else { return }
             finished = true
-            if answered && status == 0 {
+            if stopped {
+                emit(.failed(Self.stoppedMessage))
+            } else if answered && status == 0 {
                 emit(.done)
             } else if errorLine.isEmpty {
                 emit(.failed("Gemini didn’t answer (exit code \(status))."))

@@ -329,7 +329,8 @@ enum DevTools {
         }
 
         // Running a tool the way a question does: shell scripts stand in for the AI tools.
-        func readAll(_ script: String, input: String = "", grace: Double = 2) -> (lines: [String], seconds: Double) {
+        func readAll(_ script: String, input: String = "", grace: Double = 2,
+                     limit: Double = AIEngine.timeLimit) -> (lines: [String], seconds: Double, stopped: Bool) {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/bin/sh")
             p.arguments = ["-c", script]
@@ -338,14 +339,15 @@ enum DevTools {
             p.standardOutput = out
             p.standardError = err
             var lines: [String] = []
+            var stopped = false
             let ended = DispatchSemaphore(value: 0)
             let start = Date()
-            AIEngine.readOutput(of: p, stdout: out, stderr: err, grace: grace,
-                                onLine: { lines.append($0) }, onExit: { _, _ in ended.signal() })
-            guard (try? p.run()) != nil else { return ([], 99) }
+            AIEngine.readOutput(of: p, stdout: out, stderr: err, grace: grace, limit: limit,
+                                onLine: { lines.append($0) }, onExit: { _, _, hit in stopped = hit; ended.signal() })
+            guard (try? p.run()) != nil else { return ([], 99, false) }
             DispatchQueue.global().async { AIEngine.send(input, to: stdin.fileHandleForWriting) }
-            guard ended.wait(timeout: .now() + 10) == .success else { return ([], 99) }
-            return (lines, Date().timeIntervalSince(start))
+            guard ended.wait(timeout: .now() + 10) == .success else { return ([], 99, false) }
+            return (lines, Date().timeIntervalSince(start), stopped)
         }
         let late = readAll("(sleep 0.3; echo late) & echo early")
         check("ai output: lines written after the tool exits still arrive", late.lines == ["early", "late"] && late.seconds < 1.5)
@@ -357,6 +359,13 @@ enum DevTools {
         check("ai input: a long question reaches the tool whole", echoed.lines.count == 20_000 && echoed.lines.last == "line 19999")
         check("ai input: a tool that quits without reading a long question doesn't end StudyNotch",
               readAll("exit 1", input: long).seconds < 5)
+        // A tool that writes the start of an answer, then hangs, is stopped at the time limit, and
+        // the end of the run knows it, so half an answer isn't shown, kept or remembered as whole.
+        let hung = readAll("echo 'The tangent plane'; exec sleep 30", limit: 0.5)
+        check("ai output: a tool past the time limit is stopped, and the run's end says so",
+              hung.lines == ["The tangent plane"] && hung.stopped && hung.seconds < 3
+              && !readAll("echo done", limit: 5).stopped && !late.stopped
+              && AIEngine.stoppedMessage.contains("3 minutes") && AIEngine.timeLimit == 180)
 
         // Courses instead of presets
         check("a new install has no sample courses, only General", AppConfig.default.courses == [AppConfig.generalCourse])
