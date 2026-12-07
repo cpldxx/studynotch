@@ -783,6 +783,15 @@ enum DevTools {
         try? FileManager.default.removeItem(at: CourseStore.shared.path("CARD 101"))
         try? FileManager.default.removeItem(at: generalCards)
 
+        // A follow-up continues the window's Claude session only in the course's folder it is kept in.
+        check("claude follow-up: continues the session in the same course",
+              AppModel.continuesClaude(inClaude: true, session: "a1", keptIn: "MATH 237", course: "MATH 237"))
+        check("claude follow-up: a new session when the course has changed, or nothing is kept yet",
+              !AppModel.continuesClaude(inClaude: true, session: "a1", keptIn: "MATH 237", course: "STAT 230")
+              && !AppModel.continuesClaude(inClaude: true, session: "a1", keptIn: "MATH 237", course: AppConfig.generalCourse)
+              && !AppModel.continuesClaude(inClaude: false, session: "a1", keptIn: "MATH 237", course: "MATH 237")
+              && !AppModel.continuesClaude(inClaude: true, session: nil, keptIn: "MATH 237", course: "MATH 237"))
+
         // Claude that ships inside the Claude desktop app
         let fakeHome = home.appendingPathComponent("fakehome")
         let bundled = fakeHome.appendingPathComponent("Library/Application Support/Claude/claude-code/2.1.9/abc123/claude.app/Contents/MacOS")

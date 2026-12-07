@@ -1269,6 +1269,14 @@ final class AppModel: ObservableObject {
         ask(prompt: t.prompt, display: t.question)
     }
 
+    /// Pure: whether a follow-up continues the window's Claude Code session. Claude Code keeps a
+    /// session under the folder it ran in, so a session kept in one course's folder can't be
+    /// continued from another's: when the course has changed, the follow-up starts a session of
+    /// its own there (and takes the earlier questions along in its prompt).
+    static func continuesClaude(inClaude: Bool, session: String?, keptIn: String, course: String) -> Bool {
+        inClaude && session != nil && keptIn == course
+    }
+
     /// `typed` is nil for a retry: the same question again, so nothing new was typed.
     func ask(prompt: String, display: String, typed: String? = nil) {
         guard var t = thread else { return }
@@ -1324,10 +1332,14 @@ final class AppModel: ObservableObject {
         // continues the same session, so the earlier questions aren't sent again.
         var claude: ClaudeSession?
         if kind == .claudeCLI, account == .mac, settings.keepInClaude, !previewMode {
-            let resume = t.inClaude && t.claudeSession != nil
+            let folderCourse = course.isEmpty ? AppConfig.generalCourse : course
+            let resume = Self.continuesClaude(inClaude: t.inClaude, session: t.claudeSession,
+                                              keptIn: t.claudeCourse, course: folderCourse)
             let id = resume ? t.claudeSession! : UUID().uuidString.lowercased()
+            // A new session is handed to the Claude app after its own first answer.
+            if !resume { t.inClaude = false }
             t.claudeSession = id
-            t.claudeCourse = course.isEmpty ? AppConfig.generalCourse : course
+            t.claudeCourse = folderCourse
             claude = ClaudeSession(id: id, folder: "", name: ClaudeSession.name(question: display, quote: t.quote), resume: resume)
         } else {
             t.claudeSession = nil
