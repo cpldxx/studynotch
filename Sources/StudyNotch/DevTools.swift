@@ -764,6 +764,24 @@ enum DevTools {
         } else {
             check("try again: the test model has no AI connected", false)
         }
+        // A review card goes to the course its question was asked in, even when the session has
+        // ended (or another course's has started) by the time "Save as review card" is pressed.
+        let carding = AppModel(preview: true)
+        carding.previewChoices = [:]
+        let cardPreset = Preset(id: "CARD 101", course: "CARD 101", task: "", minutes: 25)
+        carding.session = ActiveSession(preset: cardPreset, start: Date(), deadline: Date().addingTimeInterval(1500))
+        carding.thread = AskThread()
+        carding.ask(prompt: "what is a limit?", display: "what is a limit?", typed: "what is a limit?")
+        carding.thread?.answer = "The value a function gets close to."
+        carding.session = nil
+        carding.saveCard()
+        let cardFile = CourseStore.shared.path("CARD 101").appendingPathComponent("cards.md")
+        let generalCards = CourseStore.shared.path(AppConfig.generalCourse).appendingPathComponent("cards.md")
+        check("review card: saved in the course the question was asked in, after the session ended",
+              ((try? String(contentsOf: cardFile, encoding: .utf8)) ?? "").contains("gets close to")
+              && !FileManager.default.fileExists(atPath: generalCards.path))
+        try? FileManager.default.removeItem(at: CourseStore.shared.path("CARD 101"))
+        try? FileManager.default.removeItem(at: generalCards)
 
         // Claude that ships inside the Claude desktop app
         let fakeHome = home.appendingPathComponent("fakehome")

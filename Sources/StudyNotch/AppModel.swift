@@ -92,6 +92,9 @@ struct AskThread {
     var error: String?
     var errorAction: ErrorAction?
     var busy = false
+    /// The course the latest question was asked in ("" outside a session). Its answer's review
+    /// card goes there, whatever session is running when the card is saved.
+    var course = ""
     /// The Claude Code session this window's questions are kept in, when they are kept in the
     /// Claude app (`ClaudeSession`), and the course it is filed under there.
     var claudeSession: String?
@@ -1270,6 +1273,8 @@ final class AppModel: ObservableObject {
     func ask(prompt: String, display: String, typed: String? = nil) {
         guard var t = thread else { return }
         if let typed { t.typed = typed }
+        let course = session?.preset.course ?? ""
+        t.course = course
         AIEngine.shared.cancel()
         runToken += 1
         let token = runToken
@@ -1312,7 +1317,6 @@ final class AppModel: ObservableObject {
             thread = t
             return
         }
-        let course = session?.preset.course ?? ""
         let settings = config.ai
         let account = connectedAccount
         // Claude with the Mac's sign-in: the question is kept as a Claude Code session in the
@@ -1444,7 +1448,9 @@ final class AppModel: ObservableObject {
 
     func saveCard() {
         guard let t = thread, !t.answer.isEmpty else { return }
-        let course = session?.preset.course ?? AppConfig.generalCourse
+        // The course the answer was asked in, as its log and memory use: the session may have ended
+        // or moved to another course since.
+        let course = t.course.isEmpty ? AppConfig.generalCourse : t.course
         CourseStore.shared.appendCard(course: course, front: t.quote ?? t.question, back: t.answer)
         showNotice("Saved as a review card")
     }
