@@ -540,17 +540,9 @@ final class CourseStore {
         return Self.trasher(folder)
     }
 
-    private static let dayFormat: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        return f
-    }()
-
-    private static let timeFormat: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm"
-        return f
-    }()
+    /// The day in log/<day>.md and memory.md, and the time over each logged answer.
+    static let dayFormat = DateFormatter.fixed("yyyy-MM-dd")
+    static let timeFormat = DateFormatter.fixed("HH:mm")
 
     private func append(_ text: String, to url: URL) {
         guard var data = text.data(using: .utf8) else { return }

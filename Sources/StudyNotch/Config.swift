@@ -28,12 +28,20 @@ enum Paths {
     }
 }
 
+extension DateFormatter {
+    /// For dates written into files: Gregorian years and Western digits, whatever the Mac's region
+    /// or calendar (a Thai Mac's year is 2569 otherwise).
+    static func fixed(_ format: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = format
+        return f
+    }
+}
+
 private let logQueue = DispatchQueue(label: "studynotch.log")
-private let logStamp: DateFormatter = {
-    let f = DateFormatter()
-    f.dateFormat = "MM-dd HH:mm:ss"
-    return f
-}()
+private let logStamp = DateFormatter.fixed("MM-dd HH:mm:ss")
 
 /// Appends one line to ~/StudyNotch/debug.log. Never logs selected text or answers.
 func dlog(_ message: String) {

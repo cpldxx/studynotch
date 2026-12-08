@@ -496,6 +496,14 @@ enum DevTools {
               }
               && CourseStore.memoryLine(date: Date(), question: "Why?", quote: nil, answer: "**Source:** Week_3_notes.pdf p.4")
                   .hasSuffix(" · Why? · Week_3_notes.pdf p.4"))
+        // A Thai Mac's calendar wrote log/2569-12-08.md, a Japanese one 0008-12-08, and an Arabic
+        // region its own calendar and digits, in the times too.
+        check("course files: days and times are written the same whatever the Mac's region or calendar",
+              [CourseStore.dayFormat, CourseStore.timeFormat].allSatisfy {
+                  $0.locale.identifier == "en_US_POSIX" && $0.calendar.identifier == .gregorian
+              }
+              && CourseStore.memoryLine(date: cal(2026, 12, 8, 20), question: "Why?", quote: nil, answer: "").hasPrefix("- 2026-12-08 · ")
+              && CourseStore.timeFormat.string(from: cal(2026, 12, 8, 20)) == "20:00")
         CourseStore.shared.remember(course: "PROJ 1", line: "- 2026-11-24 · A")
         CourseStore.shared.remember(course: "PROJ 1", line: "- 2026-11-25 · B")
         check("memory: kept in the course's own folder, oldest first", CourseStore.shared.memory("PROJ 1") == ["- 2026-11-24 · A", "- 2026-11-25 · B"])
