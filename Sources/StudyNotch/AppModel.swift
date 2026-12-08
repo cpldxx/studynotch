@@ -752,8 +752,8 @@ final class AppModel: ObservableObject {
                                     prompt: Prompts.profileRequest(course: course, kinds: sources.kinds, sources: sources.text),
                                     imagePath: nil, model: model, folders: project?.folders ?? [])
             DispatchQueue.main.async {
-                guard !sources.text.isEmpty else {
-                    done("Add the course outline, quizzes or exams first.")
+                if let problem = Self.profileProblem(text: sources.text, kinds: sources.kinds) {
+                    done(problem)
                     return
                 }
                 var text = ""
@@ -773,6 +773,15 @@ final class AppModel: ObservableObject {
                 }
             }
         }
+    }
+
+    /// Pure: why a profile can't be written from what was read, or nil when there is text to send.
+    /// Files of the right kinds with no text in them are usually scanned exams: the window already
+    /// lists them, so saying to add them would be wrong.
+    static func profileProblem(text: String, kinds: [(kind: MaterialKind, names: [String])]) -> String? {
+        guard text.isEmpty else { return nil }
+        guard !kinds.isEmpty else { return "Add the course outline, quizzes or exams first." }
+        return "These files have no text to read, so nothing was sent. Scanned pages are only pictures."
     }
 
     /// "Graph" on a course's card: the course window, with how its notes connect.

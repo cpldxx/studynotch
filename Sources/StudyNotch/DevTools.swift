@@ -704,6 +704,16 @@ enum DevTools {
                                        (.exams, [URL(fileURLWithPath: "/c/m.pdf")])]) == "From 1 course outline, 2 quizzes and 1 exam."
               && ProfilePane.buttonNote(ai: "Claude", sources: true).contains("to Claude, once")
               && ProfilePane.buttonNote(ai: nil, sources: true).hasPrefix("Connect an AI"))
+        // Scanned exams are pages with no text: the window lists them, so the error can't say they're missing.
+        let scanned = CourseStore.shared.dir("SCAN 1").appendingPathComponent("materials")
+        makePDF(at: scanned.appendingPathComponent("Midterm 2024.pdf"), pages: ["", ""])
+        CourseStore.shared.sortOwn("SCAN 1")
+        let unread = CourseStore.shared.profileSources("SCAN 1", folders: [])
+        check("profile: files with no text to read (scanned pages) are not called missing",
+              unread.text.isEmpty && unread.kinds.map(\.kind) == [.exams]
+              && AppModel.profileProblem(text: unread.text, kinds: unread.kinds).map { $0.contains("no text") && !$0.hasPrefix("Add") } == true
+              && AppModel.profileProblem(text: "", kinds: []) == "Add the course outline, quizzes or exams first."
+              && AppModel.profileProblem(text: "=== Midterm 2024.pdf, page 1 ===\nQuestion 1", kinds: unread.kinds) == nil)
         check("sorting: the course's list shows each copy with its kind, in the kinds' order",
               CourseStore.shared.items("SORT 1", folders: []).map(\.group) == [.assignments, .examPrep]
               && CourseStore.shared.byKind("SORT 1").map(\.kind) == [.assignments, .examPrep])
