@@ -491,9 +491,13 @@ struct ProfilePane: View {
         return "Sends the first pages of these files to \(ai), once. It counts toward your plan."
     }
 
+    /// The day in the sentence under the profile, "Dec 8, 2026" whatever the Mac's region or calendar,
+    /// since the sentence is English (a Korean Mac's own style was "2026. 12. 8.").
+    static let writtenDay = DateFormatter.fixed("MMM d, yyyy")
+
     /// Pure: under the profile.
     static func writtenLine(_ date: Date?) -> String {
-        let day = date.map { DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .none) }
+        let day = date.map { writtenDay.string(from: $0) }
         return "Written\(day.map { " on \($0)" } ?? "") from this course’s files. It goes with every question you ask in this course; delete profile.md in the course’s folder to stop that."
     }
 }

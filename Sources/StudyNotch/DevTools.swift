@@ -706,6 +706,10 @@ enum DevTools {
                                        (.exams, [URL(fileURLWithPath: "/c/m.pdf")])]) == "From 1 course outline, 2 quizzes and 1 exam."
               && ProfilePane.buttonNote(ai: "Claude", sources: true).contains("to Claude, once")
               && ProfilePane.buttonNote(ai: nil, sources: true).hasPrefix("Connect an AI"))
+        // A Korean Mac said "Written on 2026. 12. 8. from…", a Thai one gave the Buddhist year 2569.
+        check("profile: the day it was written reads the same whatever the Mac's region or calendar",
+              ProfilePane.writtenLine(cal(2026, 12, 8, 20)).hasPrefix("Written on Dec 8, 2026 from this course’s files.")
+              && ProfilePane.writtenDay.locale.identifier == "en_US_POSIX" && ProfilePane.writtenDay.calendar.identifier == .gregorian)
         // Scanned exams are pages with no text: the window lists them, so the error can't say they're missing.
         let scanned = CourseStore.shared.dir("SCAN 1").appendingPathComponent("materials")
         makePDF(at: scanned.appendingPathComponent("Midterm 2024.pdf"), pages: ["", ""])
