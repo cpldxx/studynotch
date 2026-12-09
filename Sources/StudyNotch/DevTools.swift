@@ -35,8 +35,10 @@ enum DevTools {
         context.closePDF()
     }
 
+    /// A Gregorian day at an hour, in the Mac's time zone. Not the Mac's own calendar: on a Mac set
+    /// to Thai, 2026 is a Buddhist year (Gregorian 1483), and the checks that read a date back failed.
     private static func cal(_ y: Int, _ m: Int, _ d: Int, _ h: Int) -> Date {
-        Calendar.current.date(from: DateComponents(year: y, month: m, day: d, hour: h))!
+        Calendar(identifier: .gregorian).date(from: DateComponents(year: y, month: m, day: d, hour: h))!
     }
 
     static func selfTest() -> Bool {
