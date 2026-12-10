@@ -101,12 +101,13 @@
           <tr><td><code>Materials.swift</code></td><td>Course folders, sorting their files by kind, extracting page text from PDFs, finding the page of a selected sentence, a course’s memory.</td></tr>
           <tr><td><code>CourseGraph.swift</code></td><td>Reads a course’s definitions, theorems and examples out of its notes, finds which use which, and lays them out.</td></tr>
           <tr><td><code>CourseWindow.swift</code></td><td>The course window: the graph, a picked item’s page, the course’s profile, and the files by kind.</td></tr>
-          <tr><td><code>AIEngine.swift</code></td><td>Finds Claude Code inside the Claude app; Codex; the API key.</td></tr>
+          <tr><td><code>AIEngine.swift</code></td><td>Runs the connected AI: Claude Code inside the Claude app, Codex inside the ChatGPT app, Google’s Antigravity CLI (<code>agy</code>) for Gemini, or the API key; checks each sign-in.</td></tr>
           <tr><td><code>ClaudeApp.swift</code></td><td>Hands questions kept as Claude Code sessions to the Claude app, with the app’s own link.</td></tr>
           <tr><td><code>Prompts.swift</code></td><td>The questions behind each button and the rules given to the AI.</td></tr>
           <tr><td><code>AnswerWebView.swift</code></td><td>Renders answers as Markdown with math.</td></tr>
           <tr><td><code>Config.swift</code>, <code>SessionLog.swift</code></td><td>The settings file and session history.</td></tr>
-          <tr><td><code>DevTools.swift</code></td><td>Self-tests and screen renders.</td></tr>
+          <tr><td><code>AppDelegate.swift</code>, <code>main.swift</code></td><td>Starting the app: the menu bar item and its menu, the island and question windows, the right-click button, the Open panel and the API key prompt. <code>main.swift</code> runs a test or a render instead when asked.</td></tr>
+          <tr><td><code>DevTools.swift</code>, <code>UITest.swift</code></td><td>Self-tests, screen renders, the real-question tests, and the tests that click through the real window.</td></tr>
           <tr><td><code>site/assets/squat.js</code></td><td>Draws the mascot in 3D with WebGL: the same shader as the app’s.</td></tr>
           <tr><td><code>site/assets/mascot.js</code></td><td>The website’s mascot: turning toward the pointer, spinning, hopping, changing its face.</td></tr>
           <tr><td><code>site/assets/demo.js</code></td><td>The website’s demo screen, seven-step tour and mood stage.</td></tr>

@@ -63,6 +63,7 @@ Signing in to Cloudflare (`npx wrangler@4 login`) is done by the owner of the ac
 | `Sources/StudyNotch/ClaudeApp.swift` | Handing questions kept as Claude Code sessions to the Claude app with its own `claude://resume` link |
 | `Sources/StudyNotch/AIEngine.swift`, `Prompts.swift` | Claude, ChatGPT (Codex), Gemini (`agy`) and the API key; sign-in checks; what is sent and the rules given to the AI |
 | `Sources/StudyNotch/Config.swift`, `SessionLog.swift` | The settings file and session history |
+| `Sources/StudyNotch/AppDelegate.swift`, `main.swift` | Starting the app: the menu bar item and its menu, the island and question windows, the right-click button, the Open panel, the API key prompt; `main.swift` runs a test or a render instead when asked |
 | `Sources/StudyNotch/DevTools.swift`, `UITest.swift` | Self-tests, real-question tests, renders, and the click-through tests |
 | `site/` | The landing page and docs. `assets/squat.js` draws the mascot with the same shader in WebGL |
 | `design/` | Mascot drafts and rounds. Not part of the site |
