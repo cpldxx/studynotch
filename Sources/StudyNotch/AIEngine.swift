@@ -353,7 +353,7 @@ final class AIEngine {
 
     private var process: Process?
     private var task: Task<Void, Never>?
-    private var runID = 0
+    private(set) var runID = 0
     /// Points the tool at the connected account's sign-in for the run that is starting.
     private var runEnvironment: [String: String] = [:]
     /// Where the run that is starting works: the course's project folder, if it has one.

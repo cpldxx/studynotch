@@ -1194,9 +1194,17 @@ final class AppModel: ObservableObject {
 
     // MARK: - Question popup
 
+    /// Stops the answer the question window is waiting for. A connection test shares the engine
+    /// but not the window: while one runs (and no answer is on the way, since a question makes the
+    /// test give way), the window opening or closing leaves it to finish. Stopping it there left
+    /// "Testing…" up for 90 seconds, then said the AI hadn't answered.
+    private func stopAnswer() {
+        if thread?.busy == true || test != .running { AIEngine.shared.cancel() }
+    }
+
     /// Opens the popup next to `point` with whatever the question is about.
     func openPopup(quote: String?, image: String?, at point: CGPoint?) {
-        AIEngine.shared.cancel()
+        stopAnswer()
         runToken += 1
         let front = focus.snapshot(withURL: false)
         thread = AskThread(quote: quote, imagePath: image, sourceApp: front?.appName ?? "", sourceTitle: front?.title ?? "")
@@ -1209,7 +1217,7 @@ final class AppModel: ObservableObject {
     }
 
     func closePopup() {
-        AIEngine.shared.cancel()
+        stopAnswer()
         runToken += 1
         thread = nil
         selectedPreset = nil

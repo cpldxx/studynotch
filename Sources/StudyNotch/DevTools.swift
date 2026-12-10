@@ -277,6 +277,18 @@ enum DevTools {
         testing.connect(.codexCLI, account: .mac)
         check("connection test: connecting another AI drops the answer still on the way",
               testing.test == .idle && testing.testToken != asked && testing.connectedAI == .codexCLI)
+        // Nothing runs: only the engine's run number is read, which goes up when a run is stopped.
+        let window = AppModel(preview: true)
+        window.test = .running
+        let running = AIEngine.shared.runID, token = window.testToken
+        window.openPopup(quote: "x", image: nil, at: .zero)
+        window.closePopup()
+        check("connection test: the question window opening or closing doesn't stop it",
+              AIEngine.shared.runID == running && window.test == .running && window.testToken == token)
+        window.test = .idle
+        window.openPopup(quote: "x", image: nil, at: .zero)
+        check("question window: with no test running, opening it stops the run before it", AIEngine.shared.runID != running)
+        window.closePopup()
         ConfigStore.save(.default)
         check("sign-in: Claude's status JSON", AIEngine.claudeSignedIn(#"{"loggedIn": true, "authMethod": "claude.ai"}"#)
               && !AIEngine.claudeSignedIn(#"{"loggedIn": false}"#) && !AIEngine.claudeSignedIn("error"))
