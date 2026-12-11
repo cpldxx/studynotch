@@ -563,8 +563,10 @@ final class AppModel: ObservableObject {
             return
         }
 
-        if tickCount % 2 == 0, let info = focus.snapshot() {
-            let result = FocusWatcher.classify(info, presetAllow: s.preset.allow, config: config, tempAllow: s.tempAllow)
+        // With StudyNotch's own window in front, the snapshot is nil. Keeping the verdict from before
+        // then counted the course window as drifting when it was opened from a distracting site.
+        if tickCount % 2 == 0 {
+            let result = FocusWatcher.classify(focus.snapshot(), presetAllow: s.preset.allow, config: config, tempAllow: s.tempAllow)
             if result.verdict == .distract, result.target != driftTarget {
                 driftSeconds = 0
                 driftTarget = result.target

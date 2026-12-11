@@ -88,6 +88,8 @@ enum DevTools {
         check("app by name", FocusWatcher.classify(front("Discord"), presetAllow: [], config: config, tempAllow: []).verdict == .distract)
         check("unknown app is neutral", FocusWatcher.classify(front("Preview"), presetAllow: [], config: config, tempAllow: []).verdict == .neutral)
         check("browser without address is neutral", FocusWatcher.classify(front("Google Chrome"), presetAllow: [], config: config, tempAllow: []).verdict == .neutral)
+        check("StudyNotch's own window in front (the course window) isn't drifting",
+              FocusWatcher.classify(nil, presetAllow: [], config: config, tempAllow: []).verdict == .neutral)
 
         // Course materials
         let course = "TEST 101"

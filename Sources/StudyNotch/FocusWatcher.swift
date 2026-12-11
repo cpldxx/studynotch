@@ -112,8 +112,12 @@ final class FocusWatcher {
         return info.appName.lowercased().contains(rule)
     }
 
-    static func classify(_ info: FrontInfo, presetAllow: [String], config: AppConfig,
+    /// `info` is nil when StudyNotch's own window is in front (the course window, the Open panel:
+    /// `snapshot` leaves StudyNotch out) or no app is. Time there is spent on the course, so it
+    /// isn't counted, like an app on neither list.
+    static func classify(_ info: FrontInfo?, presetAllow: [String], config: AppConfig,
                          tempAllow: Set<String>) -> (verdict: Verdict, target: String) {
+        guard let info else { return (.neutral, "") }
         let name = target(info)
         if tempAllow.contains(name) { return (.allowed, name) }
         if (presetAllow + config.allowAlways).contains(where: { matches($0, info) }) { return (.allowed, name) }
