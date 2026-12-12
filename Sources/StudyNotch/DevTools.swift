@@ -850,6 +850,14 @@ enum DevTools {
         check("ask button goes under a menu at the top edge", under.maxY == 756 && under.width == 220)
         let corner = AskPopupController.cardOrigin(for: CGPoint(x: 1900, y: 100), visible: screen)
         check("popup stays on screen", corner.x + AskPopupController.cardWidth <= 1920 && corner.y >= 440)
+        // A question asked at the bottom of the screen: the card starts 440 up, then grows with its answer.
+        check("popup: a card taller than the room it was given moves up until its bottom is on screen",
+              AskPopupController.lifted(top: corner.y, height: 648, visible: screen) == 656)
+        check("popup: a card that fits, or sits higher, is not moved",
+              AskPopupController.lifted(top: corner.y, height: 232, visible: screen) == corner.y
+              && AskPopupController.lifted(top: 900, height: 648, visible: screen) == 900)
+        check("popup: a card taller than the screen stops at the screen's top",
+              AskPopupController.lifted(top: corner.y, height: 1200, visible: screen) == 1072)
 
         // Screens without a notch, and which screen gets the island (Coucou's rules)
         let monitor = NotchGeometry.make(screenWidth: 1920, safeTop: 0, leftWidth: nil, rightWidth: nil, menuBar: 30)

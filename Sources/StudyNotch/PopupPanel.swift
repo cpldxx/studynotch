@@ -227,6 +227,8 @@ final class AskPopupController {
     private let model: AppModel
     private let panel: IslandPanel
     private var timer: Timer?
+    /// The card's height when it was last looked at, to notice it growing.
+    private var lastHeight: CGFloat = 0
     private var bag = Set<AnyCancellable>()
 
     init(model: AppModel) {
@@ -276,6 +278,15 @@ final class AskPopupController {
         return CGPoint(x: left, y: top)
     }
 
+    /// Pure: the card's top once it is `height` tall. `cardOrigin` leaves room for a card of 440,
+    /// but one with a long answer is taller: its top goes up until its bottom is on the screen,
+    /// and never past the screen's top (then the answer's start, not its end, stays in view).
+    /// It is never moved down.
+    static func lifted(top: CGFloat, height: CGFloat, visible: NSRect) -> CGFloat {
+        guard visible != .zero else { return top }
+        return max(top, min(visible.minY + 8 + height, visible.maxY - 8))
+    }
+
     private func place(at point: CGPoint) {
         let screen = NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main
         let corner = Self.cardOrigin(for: point, visible: screen?.visibleFrame ?? .zero)
@@ -284,6 +295,9 @@ final class AskPopupController {
     }
 
     private func show(at point: CGPoint) {
+        // The last card's height says nothing about this one.
+        model.popupSize = .zero
+        lastHeight = 0
         place(at: point)
         panel.orderFrontRegardless()
     }
@@ -309,6 +323,18 @@ final class AskPopupController {
     private func poll() {
         guard panel.isVisible else { return }
         let size = model.popupSize
+        // The card grew (the answer is being written under a question asked low on the screen):
+        // keep its follow-up box above the screen's bottom edge.
+        if size.height > lastHeight {
+            let top = panel.frame.maxY - Self.inset
+            let corner = CGPoint(x: panel.frame.minX + Self.inset, y: top - 1)
+            let screen = NSScreen.screens.first { $0.frame.contains(corner) } ?? panel.screen ?? NSScreen.main
+            let lifted = Self.lifted(top: top, height: size.height, visible: screen?.visibleFrame ?? .zero)
+            if lifted > top {
+                panel.setFrameOrigin(CGPoint(x: panel.frame.minX, y: lifted + Self.inset - Self.canvas.height))
+            }
+        }
+        lastHeight = size.height
         let frame = panel.frame
         let rect = CGRect(x: frame.minX + Self.inset, y: frame.maxY - Self.inset - size.height,
                           width: Self.cardWidth, height: size.height)
