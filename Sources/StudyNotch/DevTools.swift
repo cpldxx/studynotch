@@ -857,6 +857,11 @@ enum DevTools {
         check("ask button sits on top of the menu", onTop.minY == 704 && onTop.minX == 600 && onTop.width == 260)
         let under = RightClickWatcher.buttonFrame(menu: NSRect(x: 600, y: 760, width: 180, height: 310), screen: screen)
         check("ask button goes under a menu at the top edge", under.maxY == 756 && under.width == 220)
+        let edge = RightClickWatcher.fallbackFrame(at: CGPoint(x: 1900, y: 1060), screen: screen)
+        check("ask button with no menu found stays on screen at the right and top edges",
+              edge.maxX <= 1920 && edge.maxY < 1060 && edge.minY >= 0)
+        let open = RightClickWatcher.fallbackFrame(at: CGPoint(x: 600, y: 400), screen: screen)
+        check("ask button with no menu found sits just above the pointer", open.minX == 600 && open.minY == 408)
         let corner = AskPopupController.cardOrigin(for: CGPoint(x: 1900, y: 100), visible: screen)
         check("popup stays on screen", corner.x + AskPopupController.cardWidth <= 1920 && corner.y >= 440)
         // A question asked at the bottom of the screen: the card starts 440 up, then grows with its answer.

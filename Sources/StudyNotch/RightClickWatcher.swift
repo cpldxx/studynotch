@@ -110,7 +110,7 @@ final class RightClickWatcher {
                 show(Self.buttonFrame(menu: menu, screen: Self.screenFrame(containing: clickPoint)))
             } else if attempts >= 12 {
                 // No native menu showed up; sit just above the pointer instead.
-                show(NSRect(x: clickPoint.x, y: clickPoint.y + 8, width: 230, height: Self.buttonHeight))
+                show(Self.fallbackFrame(at: clickPoint, screen: Self.screenFrame(containing: clickPoint)))
             }
             return
         }
@@ -168,6 +168,19 @@ final class RightClickWatcher {
         if screen != .zero, y + buttonHeight > screen.maxY { y = menu.minY - gap - buttonHeight }
         var x = menu.minX
         if screen != .zero { x = min(max(screen.minX + 4, x), screen.maxX - width - 4) }
+        return NSRect(x: x, y: y, width: width, height: buttonHeight)
+    }
+
+    /// Where the button goes when no menu was found: just above the pointer, or under it at the
+    /// top of the screen, and never past the screen's sides. (AppKit coordinates.)
+    static func fallbackFrame(at point: CGPoint, screen: NSRect) -> NSRect {
+        let width: CGFloat = 230
+        var x = point.x
+        var y = point.y + 8
+        if screen != .zero {
+            if y + buttonHeight > screen.maxY { y = point.y - 8 - buttonHeight }
+            x = min(max(screen.minX + 4, x), screen.maxX - width - 4)
+        }
         return NSRect(x: x, y: y, width: width, height: buttonHeight)
     }
 
