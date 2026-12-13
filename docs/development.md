@@ -95,7 +95,7 @@ Questions asked with Claude are also kept by Claude Code itself, in `~/.claude/p
 - `presets`: the courses. Each has `course`, `allow` (places allowed only in that course) and `folders` (linked folders). Edit them on the Add tab rather than here.
 - `ai.provider`: the connected AI (`claude-cli`, `codex-cli`, `gemini-cli`, `api-key`), or empty for none. `ai.account` is `mac` or `own` (another account). `ai.model` is empty for each AI’s default. `ai.keepInClaude` (on by default) keeps each Claude question as a Claude Code session in the course’s folder and hands it to the Claude app; it only applies to Claude with the Mac’s account.
 - `sessionMinutes`, `breakMinutes`: session and break length.
-- `allowAlways`, `distractions`: an entry with a dot is a site; one without is an app name.
+- `allowAlways`, `distractions`: an entry with a dot is a site; one without is an app name. An app whose own name has a dot (`zoom.us`) is matched by that whole name.
 - `nudgeAfterSeconds`: time on a distracting place before a drift card. Default 60.
 - `offerOutsideSession`: whether a screenshot opens the question window outside a session too. Off by default.
 - `sounds`: small macOS system sounds. On by default.

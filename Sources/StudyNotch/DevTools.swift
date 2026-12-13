@@ -88,6 +88,15 @@ enum DevTools {
         check("app by name", FocusWatcher.classify(front("Discord"), presetAllow: [], config: config, tempAllow: []).verdict == .distract)
         check("unknown app is neutral", FocusWatcher.classify(front("Preview"), presetAllow: [], config: config, tempAllow: []).verdict == .neutral)
         check("browser without address is neutral", FocusWatcher.classify(front("Google Chrome"), presetAllow: [], config: config, tempAllow: []).verdict == .neutral)
+        // "It's for study" three times puts the card's name on the course's allow list as it is.
+        var dotted = AppConfig.default
+        dotted.distractions.append("zoom")
+        let zoom = front("zoom.us")
+        check("an app whose name has a dot is allowed by its own name",
+              FocusWatcher.classify(zoom, presetAllow: [], config: dotted, tempAllow: []).verdict == .distract
+              && FocusWatcher.classify(zoom, presetAllow: [FocusWatcher.target(zoom)], config: dotted, tempAllow: []).verdict == .allowed)
+        check("a site rule still doesn't match an app that only contains it",
+              !FocusWatcher.matches("zoom.us", front("zoom.us Helper")) && !FocusWatcher.matches("youtube.com", front("Google Chrome")))
         check("StudyNotch's own window in front (the course window) isn't drifting",
               FocusWatcher.classify(nil, presetAllow: [], config: config, tempAllow: []).verdict == .neutral)
 

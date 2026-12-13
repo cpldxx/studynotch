@@ -102,11 +102,13 @@ final class FocusWatcher {
     }
 
     /// An entry with a dot is a website (matches the host and its subdomains); anything else is an app name.
+    /// An app whose own name has a dot (Zoom is "zoom.us") is matched by that whole name: "It's for
+    /// study" puts the card's name on the allow list as it is, and it has to hold in the next session.
     static func matches(_ entry: String, _ info: FrontInfo) -> Bool {
         let rule = entry.lowercased().trimmingCharacters(in: .whitespaces)
         guard !rule.isEmpty else { return false }
         if rule.contains(".") {
-            guard let host = info.host else { return false }
+            guard let host = info.host else { return info.appName.lowercased() == rule }
             return host == rule || host.hasSuffix("." + rule)
         }
         return info.appName.lowercased().contains(rule)
