@@ -40,12 +40,21 @@ final class ScreenshotWatcher: NSObject {
             // Keep our own copy, so the question still works if the user deletes the screenshot.
             let copy = newCapturePath()
             do {
-                try FileManager.default.copyItem(atPath: path, toPath: copy)
+                let data = try Data(contentsOf: URL(fileURLWithPath: path))
+                try Self.png(from: data).write(to: URL(fileURLWithPath: copy))
                 onShot?(copy)
             } catch {
                 dlog("screenshot could not be read (folder permission?)")
             }
         }
+    }
+
+    /// Our copy is named .png and goes to the AI as a PNG, so it has to be one: a screenshot from a Mac
+    /// set to save them in another format (JPEG, TIFF) is redrawn as PNG. Data that can't be read as a
+    /// picture is kept as it is.
+    static func png(from data: Data) -> Data {
+        if data.starts(with: [0x89, 0x50, 0x4E, 0x47]) { return data }
+        return NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:]) ?? data
     }
 
     private func pollClipboard() {

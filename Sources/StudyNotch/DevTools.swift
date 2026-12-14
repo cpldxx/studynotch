@@ -862,6 +862,22 @@ enum DevTools {
               edge.maxX <= 1920 && edge.maxY < 1060 && edge.minY >= 0)
         let open = RightClickWatcher.fallbackFrame(at: CGPoint(x: 600, y: 400), screen: screen)
         check("ask button with no menu found sits just above the pointer", open.minX == 600 && open.minY == 408)
+        // A screenshot saved in another format: our copy is called .png, so it must be a PNG.
+        let pngMagic = Data([0x89, 0x50, 0x4E, 0x47])
+        if let shot = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 3, bitsPerSample: 8, samplesPerPixel: 4,
+                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+           let jpeg = shot.representation(using: .jpeg, properties: [:]),
+           let tiff = shot.representation(using: .tiff, properties: [:]),
+           let png = shot.representation(using: .png, properties: [:]) {
+            let fromJPEG = ScreenshotWatcher.png(from: jpeg), fromTIFF = ScreenshotWatcher.png(from: tiff)
+            check("screenshot: one saved as JPEG or TIFF is kept as a PNG of the same size",
+                  fromJPEG.prefix(4) == pngMagic && fromTIFF.prefix(4) == pngMagic
+                  && NSBitmapImageRep(data: fromJPEG)?.pixelsWide == 4 && NSBitmapImageRep(data: fromJPEG)?.pixelsHigh == 3)
+            check("screenshot: a PNG, or a file that is no picture, is kept byte for byte",
+                  ScreenshotWatcher.png(from: png) == png && ScreenshotWatcher.png(from: Data("x".utf8)) == Data("x".utf8))
+        } else {
+            check("screenshot: a test picture could be made", false)
+        }
         let corner = AskPopupController.cardOrigin(for: CGPoint(x: 1900, y: 100), visible: screen)
         check("popup stays on screen", corner.x + AskPopupController.cardWidth <= 1920 && corner.y >= 440)
         // A question asked at the bottom of the screen: the card starts 440 up, then grows with its answer.
