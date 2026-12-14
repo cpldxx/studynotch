@@ -171,6 +171,8 @@ code { font-size: .88em; background: var(--fill); color: var(--text); padding: 2
 /* A picked sentence takes the mascot's colours: black with white. */
 .sentence.picked { background: #000; color: #fff; text-decoration: none; box-shadow: 0 0 0 2px #000; }
 @media (hover: hover) and (pointer: fine) { .sentence:not(.picked):hover { background: rgba(0, 0, 0, .07); } }
+/* The page's white focus ring can't be seen on paper: here it is drawn in the paper's ink. */
+.sentence:focus-visible { outline-color: var(--ink); }
 
 /* The mascot on the screen. It rests on the top bezel, straight above its seat in the island, so
    going in is one short jump down. The script moves it. */
