@@ -34,6 +34,8 @@
     raf = requestAnimationFrame(frame);
   }
   document.addEventListener('visibilitychange', wake);
+  // A lost WebGL context was given back: every mascot draws itself again (step's key holds Squat.epoch).
+  Squat.onChange = wake;
 
   // A damped spring, stepped once per frame. Returns true while it is still moving.
   function spring(s, to, dt, k, c, eps) {
@@ -295,7 +297,7 @@
     // Draw only when something changed; a cheaper frame while moving, a finer one when it stops.
     var size = Math.max(32, Math.round(this.el.clientHeight * Math.min(2, window.devicePixelRatio || 1)));
     var aa = busy ? 1 : 2;
-    var key = size + '|' + aa + '|' + (this.turn.x + this.spin.x * Math.PI / 180).toFixed(3) + '|' + JSON.stringify(l);
+    var key = Squat.epoch + '|' + size + '|' + aa + '|' + (this.turn.x + this.spin.x * Math.PI / 180).toFixed(3) + '|' + JSON.stringify(l);
     if (key !== this.painted) {
       // Both sides: a new canvas is 300 by 150, so checking only the width left a 150px mascot on a
       // 2x screen (300 pixels) with half a canvas, cut through its eyes.

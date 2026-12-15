@@ -7,6 +7,7 @@
 //   Squat.paint(canvas, look, opts)     draw into a 2D canvas; opts: { aa: 1|2, turn: radians }
 //   Squat.picture(look, px)             a cached PNG data URL, for small places
 //   Squat.ok                            false when the browser has no WebGL (a flat stand-in is drawn)
+//   Squat.epoch, Squat.onChange         how many times a lost WebGL context was given back, and a call each time
 (function () {
   'use strict';
 
@@ -145,27 +146,46 @@
     '}'
   ].join('\n');
 
-  var gl = null, U = {};
+  // Compiles the program into the context. Run again when the browser gives a lost context back,
+  // because a restored context comes back empty.
+  function setUp() {
+    var vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }');
+    gl.compileShader(vs);
+    var fs = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fs, FS);
+    gl.compileShader(fs);
+    if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(fs));
+    var prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog); gl.useProgram(prog);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var at = gl.getAttribLocation(prog, 'a');
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    ['uRes', 'uAA', 'uZoom', 'uEye', 'uFace', 'uBody', 'uLid'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  }
+
+  // A browser can take the context away (the graphics card restarts, a phone frees memory). A
+  // mascot keeps the picture it has; one that moves before the context is given back is drawn as
+  // the flat stand-in, so it never disappears. `restored` tells every mascot to draw in 3D again.
+  var gl = null, U = {}, pictures = {};
+  function restored() {
+    pictures = {};
+    api.epoch++;
+    if (api.onChange) api.onChange();
+  }
   try {
     var c = document.createElement('canvas');
     gl = c.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: true });
     if (gl) {
-      var vs = gl.createShader(gl.VERTEX_SHADER);
-      gl.shaderSource(vs, 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }');
-      gl.compileShader(vs);
-      var fs = gl.createShader(gl.FRAGMENT_SHADER);
-      gl.shaderSource(fs, FS);
-      gl.compileShader(fs);
-      if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(fs));
-      var prog = gl.createProgram();
-      gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog); gl.useProgram(prog);
-      var buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      var at = gl.getAttribLocation(prog, 'a');
-      gl.enableVertexAttribArray(at);
-      gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
-      ['uRes', 'uAA', 'uZoom', 'uEye', 'uFace', 'uBody', 'uLid'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      setUp();
+      c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); });   // or it is never given back
+      c.addEventListener('webglcontextrestored', function () {
+        try { setUp(); } catch (err) { gl = null; }
+        restored();
+      });
     }
   } catch (err) {
     gl = null;
@@ -187,7 +207,7 @@
     var size = canvas.width;
     if (canvas.height !== size) canvas.height = size;   // it is drawn in a square
     var ctx = canvas.getContext('2d');
-    if (!gl) { flatStandIn(ctx, l, size); return; }
+    if (!gl || gl.isContextLost()) { flatStandIn(ctx, l, size); return; }
     gl.canvas.width = gl.canvas.height = size;
     gl.viewport(0, 0, size, size);
     gl.clearColor(0, 0, 0, 0);
@@ -204,7 +224,6 @@
     ctx.drawImage(gl.canvas, 0, 0);
   }
 
-  var pictures = {};
   function picture(l, px) {
     var key = px + JSON.stringify(l);
     if (pictures[key]) return pictures[key];
@@ -214,5 +233,6 @@
     return (pictures[key] = c.toDataURL('image/png'));
   }
 
-  window.Squat = { look: look, mix: mix, paint: paint, picture: picture, ok: !!gl };
+  var api = { look: look, mix: mix, paint: paint, picture: picture, ok: !!gl, epoch: 0, onChange: null };
+  window.Squat = api;
 })();
