@@ -14,6 +14,11 @@
 
   var Squat = window.Squat;
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Called when "Reduce motion" is turned on or off (older Safari only has addListener).
+  function onStill(fn) {
+    if (still.addEventListener) still.addEventListener('change', fn);
+    else if (still.addListener) still.addListener(fn);
+  }
   var MOODS = ['rest', 'happy', 'focus', 'drift', 'sleep', 'thinking', 'proud', 'sad', 'angry'];
   var TURN = 0.2;                      // radians (about 11°): the most the body turns toward the pointer
   var CHANGE = 0.4, BLINK = 0.18;      // seconds: a change of expression, a blink
@@ -140,10 +145,16 @@
       self.pat();
       if (opts.onPat) opts.onPat(self);
     });
-    el.addEventListener('animationend', function (e) {
+    // A hop or landing is over when it ends, or when it is cut short (Reduce motion turned on midway);
+    // a class left behind kept the mascot from landing and replayed the hop once motion came back.
+    function settled(e) {
       if (e.animationName === 'mascot-hop') el.classList.remove('is-hop');
       if (e.animationName === 'mascot-land') el.classList.remove('is-land');
-    });
+    }
+    el.addEventListener('animationend', settled);
+    el.addEventListener('animationcancel', settled);
+    // "Reduce motion" can change while the page is open: stop blinking, or start again when it is off.
+    onStill(function () { self.blinkSoon(); wake(); });
 
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (entries) {
