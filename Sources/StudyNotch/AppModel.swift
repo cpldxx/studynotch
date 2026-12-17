@@ -197,6 +197,8 @@ final class AppModel: ObservableObject {
     var onChoose: ((Bool, @escaping ([URL]) -> Void) -> Void)?
     /// Opens the course window (its graph and files) for a course.
     var onOpenCourse: ((String) -> Void)?
+    /// A course was renamed (its new name) or removed (nil) on the Add tab: the course window follows.
+    var onCourseRenamed: ((_ old: String, _ new: String?) -> Void)?
     /// Opens a sign-in or install script in Terminal. `--uitest` records it instead.
     var openInTerminal: (URL) -> Void = { NSWorkspace.shared.open($0) }
     let previewMode: Bool
@@ -997,6 +999,7 @@ final class AppModel: ObservableObject {
         config.rename(old, to: new)
         ConfigStore.save(config)
         SessionLog.rename(old, to: new)
+        onCourseRenamed?(old, new)
         if focusedCourse == old { focusedCourse = new }
         addingCourse = false
         onIslandKey?(false)
@@ -1020,6 +1023,7 @@ final class AppModel: ObservableObject {
         config.presets.removeAll { $0.course == course }
         ConfigStore.save(config)
         let trashed = CourseStore.shared.trash(course)
+        onCourseRenamed?(course, nil)
         if focusedCourse == course { focusedCourse = nil }
         clearCourseDraft()
         onIslandKey?(false)

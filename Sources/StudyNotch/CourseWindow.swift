@@ -119,6 +119,19 @@ final class CourseWindowController {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
+
+    /// The course was renamed or removed on the island while this window showed it: it follows the
+    /// new name, or closes. It used to stay on the old name, whose folder had moved or gone to the
+    /// Trash; its files no longer opened, and "Write the profile" made the old folder again.
+    func renamed(_ old: String, to new: String?) {
+        guard state.course == old else { return }
+        guard let new else {
+            window?.close()
+            return
+        }
+        window?.title = new
+        state.load(new, folders: model.config.folders(for: new))
+    }
 }
 
 struct CourseWindowView: View {

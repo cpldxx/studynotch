@@ -323,6 +323,22 @@ enum UITest {
               state?.tab == .profile && state?.profile.isEmpty == true && TestTags.frames["Write the profile"] != nil)
         _ = await click("Course tab Files", in: w)
         check("graph: the Files tab lists the course's files", state?.tab == .files)
+
+        // Renamed and then removed on the island's Edit page while the window is still open.
+        let renamed = "MATH 237 Calculus"
+        model.editCourse(course)
+        model.editName = renamed
+        model.renameCourse()
+        let shown = w.contentView as? NSHostingView<CourseWindowView>
+        _ = await wait(15) { shown?.rootView.state.course == renamed && shown?.rootView.state.loading == false }
+        check("graph: renamed on the island, the window shows the new name and its files (\(w.title))",
+              w.isVisible && w.title == renamed && shown?.rootView.state.course == renamed
+              && shown?.rootView.state.files.map(\.kind) == [.lectureNotes, .quizzes])
+        model.removeCourse()
+        _ = await wait(3) { !w.isVisible }
+        check("graph: removed on the island, its window closes and its folder stays gone",
+              !w.isVisible && !fm.fileExists(atPath: CourseStore.shared.path(course).path)
+              && !fm.fileExists(atPath: CourseStore.shared.path(renamed).path))
         w.close()
     }
 
