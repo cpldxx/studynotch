@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import PDFKit
 import SwiftUI
 
@@ -74,15 +75,27 @@ final class CourseWindowState: ObservableObject {
 /// The course window: opened from "Graph" on a course's card.
 final class CourseWindowController {
     private let model: AppModel
-    private let state = CourseWindowState()
+    let state = CourseWindowState()
     private var window: NSWindow?
+    private var aiWatch: AnyCancellable?
 
     init(model: AppModel) {
         self.model = model
+        // The window stays open while an AI is connected, switched or signed out on the island, and
+        // the Profile tab says which one its pages would go to. Both change `config` or `refresh`;
+        // read on the next turn, once the new value is in.
+        aiWatch = Publishers.Merge(model.$config.map { _ in () }, model.$refresh.map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.updateAI() }
+    }
+
+    private func updateAI() {
+        let label = model.activeAI?.label
+        if state.aiLabel != label { state.aiLabel = label }
     }
 
     func show(_ course: String) {
-        state.aiLabel = model.activeAI?.label
+        updateAI()
         state.onWrite = { [weak model] course, done in model?.writeProfile(course, done: done) }
         state.load(course, folders: model.config.folders(for: course))
         if window == nil {

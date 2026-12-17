@@ -729,6 +729,24 @@ enum DevTools {
                                        (.exams, [URL(fileURLWithPath: "/c/m.pdf")])]) == "From 1 course outline, 2 quizzes and 1 exam."
               && ProfilePane.buttonNote(ai: "Claude", sources: true).contains("to Claude, once")
               && ProfilePane.buttonNote(ai: nil, sources: true).hasPrefix("Connect an AI"))
+        // The window stays open while the AI is connected or switched on the island. Before, it kept the
+        // one from when it opened: "to Claude, once" while the pages went to ChatGPT. No window is made.
+        let owner = AppModel(preview: true)
+        owner.previewChoices = [:]
+        owner.previewActive = .claudeCLI
+        let courseWindow = CourseWindowController(model: owner)
+        func settle() { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        settle()
+        let first = courseWindow.state.aiLabel
+        owner.previewActive = .codexCLI
+        owner.refresh += 1
+        settle()
+        let switched = courseWindow.state.aiLabel
+        owner.previewActive = nil
+        owner.refresh += 1
+        settle()
+        check("profile: the course window names the AI connected now, not the one from when it opened",
+              first == "Claude" && switched == "ChatGPT" && courseWindow.state.aiLabel == nil)
         // A Korean Mac said "Written on 2026. 12. 8. from…", a Thai one gave the Buddhist year 2569.
         check("profile: the day it was written reads the same whatever the Mac's region or calendar",
               ProfilePane.writtenLine(cal(2026, 12, 8, 20)).hasPrefix("Written on Dec 8, 2026 from this course’s files.")
