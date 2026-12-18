@@ -217,7 +217,7 @@ final class AppModel: ObservableObject {
     private var driftTarget = ""
     private var cooldown: [String: Date] = [:]
     private var lastVerdict: Verdict = .neutral
-    private var runToken = 0
+    private(set) var runToken = 0
     private var tickCount = 0
     private var waitingSince: Date?
     private var itemsToken = 0
@@ -999,7 +999,7 @@ final class AppModel: ObservableObject {
         config.rename(old, to: new)
         ConfigStore.save(config)
         SessionLog.rename(old, to: new)
-        onCourseRenamed?(old, new)
+        courseRenamed(old, to: new)
         if focusedCourse == old { focusedCourse = new }
         addingCourse = false
         onIslandKey?(false)
@@ -1023,7 +1023,7 @@ final class AppModel: ObservableObject {
         config.presets.removeAll { $0.course == course }
         ConfigStore.save(config)
         let trashed = CourseStore.shared.trash(course)
-        onCourseRenamed?(course, nil)
+        courseRenamed(course, to: nil)
         if focusedCourse == course { focusedCourse = nil }
         clearCourseDraft()
         onIslandKey?(false)
@@ -1031,6 +1031,16 @@ final class AppModel: ObservableObject {
         play(.blip)
         mode = .home
         showNotice(trashed ? "Removed \(course). Its folder is in the Trash." : "Removed \(course)")
+    }
+
+    /// A course renamed (its new name) or removed (nil) on the Add tab. A question window asked in
+    /// it files its answer under the new name, or in General once the course is gone: its review
+    /// card, and the log and memory of an answer still being written, used to make the old name's
+    /// folder again. Its Claude session stays where it was kept (`claudeCourse`): Claude Code finds
+    /// a session only under the folder it ran in, so a follow-up starts a new one (`continuesClaude`).
+    private func courseRenamed(_ old: String, to new: String?) {
+        if thread?.course == old { thread?.course = new ?? "" }
+        onCourseRenamed?(old, new)
     }
 
     func start(course: String) {
@@ -1421,13 +1431,14 @@ final class AppModel: ObservableObject {
                 self.thread?.status = located.map { "Found it in \($0.file) p.\($0.page), writing" } ?? "Writing"
                 dlog("ask via \(kind.rawValue) located=\(located != nil) image=\(snapshot.imagePath != nil)")
                 AIEngine.shared.run(request, kind: kind, account: account) { event in
-                    self.handle(event, token: token, course: course)
+                    self.handle(event, token: token)
                 }
             }
         }
     }
 
-    private func handle(_ event: AIEvent, token: Int, course: String) {
+    /// What the AI sends for the question window's latest question. Not private, for the self-test.
+    func handle(_ event: AIEvent, token: Int) {
         guard token == runToken, thread != nil else { return }
         switch event {
         case .delta(let text):
@@ -1449,7 +1460,8 @@ final class AppModel: ObservableObject {
             }
             let label = t.quote.map { "\(t.question): \($0.prefix(60))" } ?? t.question
             session?.questions.append(label.replacingOccurrences(of: "\n", with: " "))
-            let logCourse = course.isEmpty ? AppConfig.generalCourse : course
+            // The course it was asked in, under its new name if it was renamed while the answer was written.
+            let logCourse = t.course.isEmpty ? AppConfig.generalCourse : t.course
             DispatchQueue.global(qos: .utility).async {
                 CourseStore.shared.appendLog(course: logCourse, quote: t.quote, question: t.question, answer: t.answer)
                 if logCourse != AppConfig.generalCourse {

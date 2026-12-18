@@ -766,6 +766,9 @@ enum DevTools {
               && CourseStore.shared.byKind("SORT 1").map(\.kind) == [.assignments, .examPrep])
         SessionLog.append(SessionRecord(course: "Linear Algebra", task: "", start: Date(), end: Date(), plannedMinutes: 50,
                                         focusSeconds: 60, distractSeconds: 0, questions: ["Why?"]))
+        // A question window open on the course when it is renamed: its review card, and the log and
+        // memory of an answer still being written, used to make the old name's folder again.
+        adding.thread = AskThread(question: "what is a basis?", answer: "A spanning set with no extra vectors.", course: "Linear Algebra")
         adding.editName = "MATH 136"
         adding.renameCourse()
         check("edit: renaming moves the folder, the links and past sessions",
@@ -774,6 +777,19 @@ enum DevTools {
               && FileManager.default.fileExists(atPath: CourseStore.shared.path("MATH 136").path)
               && !FileManager.default.fileExists(atPath: CourseStore.shared.path("Linear Algebra").path)
               && SessionLog.lastStuck(course: "MATH 136") == ["Why?"])
+        adding.saveCard()
+        adding.handle(.done, token: adding.runToken)
+        // The answer's log and memory lines are written in the background.
+        let written = Date().addingTimeInterval(2)
+        while CourseStore.shared.memory("MATH 136").isEmpty, Date() < written { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+        check("edit: a question window open on a renamed course files its card, log and memory under the new name",
+              adding.thread?.course == "MATH 136"
+              && ((try? String(contentsOf: CourseStore.shared.path("MATH 136").appendingPathComponent("cards.md"), encoding: .utf8)) ?? "").contains("no extra vectors")
+              && CourseStore.shared.memory("MATH 136").count == 1
+              && ((try? FileManager.default.contentsOfDirectory(at: CourseStore.shared.path("MATH 136").appendingPathComponent("log"),
+                                                                 includingPropertiesForKeys: nil)) ?? [])
+                .contains { ((try? String(contentsOf: $0, encoding: .utf8)) ?? "").contains("no extra vectors") }
+              && !FileManager.default.fileExists(atPath: CourseStore.shared.path("Linear Algebra").path))
         adding.collapse()
         adding.openForDrop()
         check("drag: something dragged over the folded island reopens the page that was just used", adding.mode == .add && adding.editingCourse == "MATH 136")
@@ -782,6 +798,14 @@ enum DevTools {
         check("edit: removing a course trashes its own folder and leaves the linked one",
               adding.config.courses == ["General"] && trashed.last == "MATH 136" && adding.mode == .home
               && FileManager.default.fileExists(atPath: shelf.appendingPathComponent("notes.pdf").path))
+        adding.saveCard()
+        let generalCard = CourseStore.shared.path(AppConfig.generalCourse).appendingPathComponent("cards.md")
+        check("edit: a question window open on a removed course saves its card in General, not in a new folder",
+              adding.thread?.course == ""
+              && ((try? String(contentsOf: generalCard, encoding: .utf8)) ?? "").contains("no extra vectors")
+              && !FileManager.default.fileExists(atPath: CourseStore.shared.path("MATH 136").path))
+        try? FileManager.default.removeItem(at: generalCard)
+        adding.thread = nil
         adding.collapse()
         adding.addDropped([shelf])
         check("drop: with no course to take it, a dropped folder starts a new one",
