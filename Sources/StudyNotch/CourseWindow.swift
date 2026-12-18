@@ -132,6 +132,15 @@ final class CourseWindowController {
         window?.title = new
         state.load(new, folders: model.config.folders(for: new))
     }
+
+    /// The course's files changed on the island's Edit page while this window showed it: its Files
+    /// tab and graph read them again. They used to stay as they were when the window opened: a PDF
+    /// added was missing, and one moved to another kind or sent to the Trash was still listed where
+    /// it no longer was. A closed window reads them when it is shown again.
+    func filesChanged(_ course: String) {
+        guard state.course == course, let window, window.isVisible || window.isMiniaturized else { return }
+        state.load(course, folders: model.config.folders(for: course))
+    }
 }
 
 struct CourseWindowView: View {

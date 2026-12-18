@@ -199,6 +199,9 @@ final class AppModel: ObservableObject {
     var onOpenCourse: ((String) -> Void)?
     /// A course was renamed (its new name) or removed (nil) on the Add tab: the course window follows.
     var onCourseRenamed: ((_ old: String, _ new: String?) -> Void)?
+    /// A course's files changed on the Add tab (a PDF added, moved to another kind or sent to the
+    /// Trash, a folder linked or unlinked): the course window reads them again.
+    var onCourseFilesChanged: ((String) -> Void)?
     /// Opens a sign-in or install script in Terminal. `--uitest` records it instead.
     var openInTerminal: (URL) -> Void = { NSWorkspace.shared.open($0) }
     let previewMode: Bool
@@ -892,6 +895,7 @@ final class AppModel: ObservableObject {
         if folders > 0 { ConfigStore.save(config) }
         refreshMaterialCounts()
         refreshItems()
+        if files + folders > 0 { onCourseFilesChanged?(course) }
         let linked = config.folders(for: course)
         DispatchQueue.global(qos: .utility).async { CourseStore.shared.warm(course, folders: linked) }
         return (files, folders)
@@ -943,6 +947,7 @@ final class AppModel: ObservableObject {
         }
         refreshMaterialCounts()
         refreshItems()
+        onCourseFilesChanged?(course)
     }
 
     /// A copied PDF's kind, picked by hand: it moves into that kind's folder.
@@ -951,7 +956,10 @@ final class AppModel: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let moved = CourseStore.shared.move(item.url, to: kind, course: course) != nil
             DispatchQueue.main.async {
-                if moved { self.showNotice("Moved \(item.url.lastPathComponent) to \(kind.rawValue)") }
+                if moved {
+                    self.showNotice("Moved \(item.url.lastPathComponent) to \(kind.rawValue)")
+                    self.onCourseFilesChanged?(course)
+                }
                 self.refreshItems()
             }
         }

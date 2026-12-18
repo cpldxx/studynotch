@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         courseWindow = CourseWindowController(model: model)
         model.onOpenCourse = { [weak self] course in self?.courseWindow?.show(course) }
         model.onCourseRenamed = { [weak self] old, new in self?.courseWindow?.renamed(old, to: new) }
+        model.onCourseFilesChanged = { [weak self] course in self?.courseWindow?.filesChanged(course) }
         model.start()
         island = IslandController(model: model)
         popup = AskPopupController(model: model)

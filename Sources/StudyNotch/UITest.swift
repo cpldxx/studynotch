@@ -324,9 +324,29 @@ enum UITest {
         _ = await click("Course tab Files", in: w)
         check("graph: the Files tab lists the course's files", state?.tab == .files)
 
+        // A PDF added, moved to another kind and sent to the Trash on the island's Edit page while the
+        // window is open: the Files tab follows each time.
+        model.editCourse(course)
+        let midterm = Paths.root.appendingPathComponent("Shelf/Midterm 2025.pdf")
+        DevTools.makePDF(at: midterm, pages: ["Midterm exam. Question 1. Find the critical points of f."])
+        model.add([midterm], to: course)
+        var kinds: [MaterialKind] { state?.loading == false ? state?.files.map(\.kind) ?? [] : [] }
+        _ = await wait(10) { kinds == [.lectureNotes, .quizzes, .exams] }
+        check("graph: a PDF added on the island shows in the open window (\(kinds.map(\.rawValue)))",
+              kinds == [.lectureNotes, .quizzes, .exams])
+        var copy: URL? { CourseStore.shared.ownMaterials(course).first { $0.lastPathComponent == midterm.lastPathComponent } }
+        if let url = copy { model.move(CourseItem(url: url, kind: .pdf, group: .exams), to: .examPrep) }
+        _ = await wait(10) { kinds == [.lectureNotes, .quizzes, .examPrep] }
+        check("graph: a PDF moved to another kind on the island moves in the open window (\(kinds.map(\.rawValue)))",
+              kinds == [.lectureNotes, .quizzes, .examPrep]
+              && state?.files.last?.pdfs.map(\.standardizedFileURL) == copy.map { [$0.standardizedFileURL] })
+        if let url = copy { model.remove(CourseItem(url: url, kind: .pdf, group: .examPrep)) }
+        _ = await wait(10) { kinds == [.lectureNotes, .quizzes] }
+        check("graph: a PDF sent to the Trash on the island leaves the open window (\(kinds.map(\.rawValue)))",
+              kinds == [.lectureNotes, .quizzes] && copy == nil)
+
         // Renamed and then removed on the island's Edit page while the window is still open.
         let renamed = "MATH 237 Calculus"
-        model.editCourse(course)
         model.editName = renamed
         model.renameCourse()
         let shown = w.contentView as? NSHostingView<CourseWindowView>
