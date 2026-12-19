@@ -474,12 +474,53 @@ final class CourseStore {
         }
         guard let hit = best else { return nil }
 
-        var context = String(hit.indexed.pages[hit.page].prefix(3500))
+        var context = Self.excerpt(of: hit.indexed.pages[hit.page], selection: selection)
         if hit.page + 1 < hit.indexed.pages.count {
             let next = hit.indexed.pages[hit.page + 1].prefix(700)
             if !next.isEmpty { context += "\n\n[Start of the next page]\n" + next }
         }
         return Located(file: hit.file.lastPathComponent, page: hit.page + 1, context: context)
+    }
+
+    /// Pure: the part of a page that goes with a question, at most `limit` characters. A longer page
+    /// is sent from its top, unless the picked text ends too far down for that: then the `limit`
+    /// characters that end a little after it, so the sentence goes with the lines that lead up to it.
+    static func excerpt(of page: String, selection: String, limit: Int = 3500) -> String {
+        let top = String(page.prefix(limit))
+        guard page.count > limit else { return top }
+        let picked = Array(normalize(selection).unicodeScalars)
+        let text = normalize(page)
+        func scalars(_ part: ArraySlice<Unicode.Scalar>) -> String {
+            var view = String.UnicodeScalarView()
+            view.append(contentsOf: part)
+            return String(view)
+        }
+        // Where the picked text ends on the page, counted in letters and digits: its last words
+        // after its first ones, or, when it runs on past the page, its first ones and its length.
+        let offset = { (i: String.Index) in text.unicodeScalars.distance(from: text.startIndex, to: i) }
+        let head = text.range(of: scalars(picked.prefix(36)), options: .literal)
+        let tail = text.range(of: scalars(picked.suffix(36)), options: .literal,
+                              range: (head?.lowerBound ?? text.startIndex)..<text.endIndex)
+        let end: Int
+        if let tail {
+            end = offset(tail.upperBound)
+        } else if let head {
+            end = offset(head.lowerBound) + picked.count
+        } else {
+            return top
+        }
+        // The same place in the page as it reads.
+        var counted = 0
+        var characters = 0
+        for character in page {
+            if counted >= end { break }
+            counted += String(character).lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.count
+            characters += 1
+        }
+        let after = 300
+        guard characters + after > limit else { return top }
+        let start = min(page.count - limit, characters + after - limit)
+        return "[The top of the page is left out]\n" + String(page.dropFirst(start).prefix(limit))
     }
 
     /// Copies a PDF into the course, straight into the folder for its kind.

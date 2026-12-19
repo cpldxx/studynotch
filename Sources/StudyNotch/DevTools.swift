@@ -19,7 +19,7 @@ enum DevTools {
         return home
     }
 
-    static func makePDF(at url: URL, pages: [String]) {
+    static func makePDF(at url: URL, pages: [String], fontSize: CGFloat = 14) {
         var box = CGRect(x: 0, y: 0, width: 612, height: 792)
         guard let context = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
         for text in pages {
@@ -28,7 +28,7 @@ enum DevTools {
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = graphics
             (text as NSString).draw(in: CGRect(x: 72, y: 72, width: 468, height: 648),
-                                    withAttributes: [.font: NSFont.systemFont(ofSize: 14)])
+                                    withAttributes: [.font: NSFont.systemFont(ofSize: fontSize)])
             NSGraphicsContext.restoreGraphicsState()
             context.endPDFPage()
         }
@@ -116,6 +116,31 @@ enum DevTools {
         check("locate misses unrelated text", CourseStore.shared.locate("Eigenvalues of a symmetric matrix are real numbers.", course: course, hint: nil) == nil)
         check("text cache written", FileManager.default.fileExists(atPath: materials.appendingPathComponent("_text/Lecture 9.pdf.json").path))
         check("normalize ignores spacing", CourseStore.normalize("Dif-\nferen tiable!") == "differentiable")
+        // A dense page holds more than the 3,500 characters that go with a question. A sentence low
+        // on it used to be sent without itself or the lines before it: only the page's top went.
+        let dense = CourseStore.shared.dir("TEST 102").appendingPathComponent("materials/Course notes.pdf")
+        let filler = (1...60).map { "Remark \($0). The value in row \($0) of the table is read from the column on its left." }
+        let denseEnd = (1...20).map { "Note \($0). Each row of the table is checked once." }
+        makePDF(at: dense, pages: [filler.joined(separator: " ")
+                                   + " Lemma 7.2 says the Hessian matrix is symmetric. If the Hessian is indefinite at a critical point, the point is a saddle point."
+                                   + " The proof is left as an exercise. " + denseEnd.joined(separator: " ")], fontSize: 7)
+        let densePage = CourseStore.shared.pages(of: dense).first ?? ""
+        let low = CourseStore.shared.locate("If the Hessian is indefinite at a critical point,\nthe point is a saddle point.", course: "TEST 102", hint: nil)
+        let lowText = CourseStore.normalize(low?.context ?? "")
+        check("a dense page is longer than what goes with a question", densePage.count > 5500)
+        check("a sentence low on a dense page goes with the lines before it",
+              low?.page == 1 && lowText.contains("lemma72saysthehessianmatrixissymmetricifthehessianisindefinite")
+              && lowText.contains("isasaddlepointtheproofisleftasanexercise") && !lowText.contains("note20")
+              && (low?.context.count ?? .max) <= 3600)
+        let high = CourseStore.shared.locate("Remark 2. The value in row 2 of the table", course: "TEST 102", hint: nil)
+        check("a sentence high on a dense page still goes with the page's top",
+              high?.context.hasPrefix(String(densePage.prefix(3500))) == true)
+        let runsOn = CourseStore.excerpt(of: String(repeating: "Filler words fill the page. ", count: 150)
+                                         + "The theorem holds for every natural number n greater than one.",
+                                         selection: "The theorem holds for every natural number n greater than one. On the next page it is proved.")
+        check("a sentence that runs on to the next page goes with its page's end",
+              runsOn.hasSuffix("greater than one.") && runsOn.hasPrefix("[The top of the page is left out]\n")
+              && runsOn.count == 3500 + "[The top of the page is left out]\n".count)
         CourseStore.shared.appendCard(course: course, front: "differentiable", back: "implies continuous")
         let cards = try? String(contentsOf: CourseStore.shared.dir(course).appendingPathComponent("cards.md"), encoding: .utf8)
         check("card saved", cards?.contains("differentiable") == true)
