@@ -770,16 +770,24 @@ final class AppModel: ObservableObject {
                     case .delta(let piece): text += piece
                     case .replace(let whole): text = whole
                     case .status: break
-                    case .done:
-                        let written = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard !written.isEmpty else { done("The profile came back empty. Try again."); return }
-                        CourseStore.shared.saveProfile(course, text: written + "\n")
-                        done(nil)
+                    case .done: done(self.keepProfile(text, for: course))
                     case .failed(let message): done(message)
                     }
                 }
             }
         }
+    }
+
+    /// Keeps the profile the AI wrote in the course's `profile.md`. Returns an error to show, or
+    /// nil. Writing takes a minute or more, and the course may have been renamed or removed on the
+    /// island by then: the profile is dropped, because saving it made the old name's folder again
+    /// (the course window has already moved to the new name, or closed).
+    func keepProfile(_ text: String, for course: String) -> String? {
+        let written = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !written.isEmpty else { return "The profile came back empty. Try again." }
+        guard config.courses.contains(course) else { return nil }
+        CourseStore.shared.saveProfile(course, text: written + "\n")
+        return nil
     }
 
     /// Pure: why a profile can't be written from what was read, or nil when there is text to send.

@@ -839,6 +839,17 @@ enum DevTools {
               && ((try? String(contentsOf: generalCard, encoding: .utf8)) ?? "").contains("no extra vectors")
               && !FileManager.default.fileExists(atPath: CourseStore.shared.path("MATH 136").path))
         try? FileManager.default.removeItem(at: generalCard)
+        // A profile the AI was still writing when its course was removed (or renamed) has no course to go to.
+        check("profile: one that comes back after its course was removed or renamed isn't kept, and makes no folder",
+              adding.keepProfile("## Grading\n- Midterm 30%", for: "MATH 136") == nil
+              && adding.keepProfile("## Grading\n- Midterm 30%", for: "Linear Algebra") == nil
+              && !FileManager.default.fileExists(atPath: CourseStore.shared.path("MATH 136").path)
+              && !FileManager.default.fileExists(atPath: CourseStore.shared.path("Linear Algebra").path))
+        check("profile: one that comes back for a course still in the list is kept; an empty one says so",
+              adding.keepProfile("  ## Grading\n- Final 50%\n\n", for: AppConfig.generalCourse) == nil
+              && CourseStore.shared.profile(AppConfig.generalCourse) == "## Grading\n- Final 50%\n"
+              && adding.keepProfile(" \n", for: AppConfig.generalCourse) == "The profile came back empty. Try again.")
+        try? FileManager.default.removeItem(at: CourseStore.shared.path(AppConfig.generalCourse).appendingPathComponent("profile.md"))
         adding.thread = nil
         adding.collapse()
         adding.addDropped([shelf])
