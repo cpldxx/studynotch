@@ -715,6 +715,15 @@ enum DevTools {
               && continued.node("/c/L.pdf#Theorem 2.3")?.name == "Chain Rule" && continued.node("/c/L.pdf#Theorem 2.3")?.page == 1
               && continued.edges.contains(CourseGraph.Edge(from: "/c/L.pdf#Theorem 2.3", to: "/c/L.pdf#Lemma 2.4"))
               && continued.edges.contains(CourseGraph.Edge(from: "/c/L.pdf#Theorem 2.3", to: "/c/L.pdf#Definition 1.1")))
+        // "By Lemmas 2.1 and 2.2" names two; after a single "Lemma 2.1", "and 2.2" is not taken for another.
+        let several = CourseGraph.extract([("L.pdf", "/c/L.pdf", [
+            "Lemma 2.1. First.\nLemma 2.2. Second.\nTheorem 2.3. Third.\nCorollary 2.4. Fourth.\nCorollary 2.5. Fifth.\nTheorem 2.6. By Lemmas 2.1 and 2.2, Thms. 2.3, and Corollaries 2.4, 2.5 it holds.\nExample 2.7. Theorem 2.6 with Lemma 2.1 and 2.2 is not a list.\nTheorem 2.8. From Corollaries 2.4–2.5.",
+        ])])
+        func uses(_ key: String) -> [String] { several.uses("/c/L.pdf#" + key).map(\.key).sorted() }
+        check("graph: a plural names each number after it (Lemmas 2.1 and 2.2); a single one names only its own",
+              uses("Theorem 2.6") == ["Corollary 2.4", "Corollary 2.5", "Lemma 2.1", "Lemma 2.2", "Theorem 2.3"]
+              && uses("Example 2.7") == ["Lemma 2.1", "Theorem 2.6"]
+              && uses("Theorem 2.8") == ["Corollary 2.4", "Corollary 2.5"])
         check("graph: two PDFs of the same name in different folders keep their own dots, each linked within its own file",
               twins.nodes.count == 4 && Set(twins.nodes.map(\.id)).count == 4
               && twins.edges == [CourseGraph.Edge(from: "/c/Week 1/notes.pdf#Theorem 2", to: "/c/Week 1/notes.pdf#Example 1"),

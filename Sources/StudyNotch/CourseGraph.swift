@@ -10,9 +10,8 @@ struct CourseGraph: Equatable {
         case definition = "Definition", theorem = "Theorem", lemma = "Lemma"
         case proposition = "Proposition", corollary = "Corollary", example = "Example"
 
-        /// The short forms a reference may use ("Thm 2.3", "Def. 1").
-        static func from(_ word: String) -> Kind? {
-            switch word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")) {
+        private static func single(_ word: String) -> Kind? {
+            switch word {
             case "definition", "def": return .definition
             case "theorem", "thm": return .theorem
             case "lemma", "lem": return .lemma
@@ -21,6 +20,19 @@ struct CourseGraph: Equatable {
             case "example", "ex": return .example
             default: return nil
             }
+        }
+
+        /// The short forms a reference may use ("Thm 2.3", "Def. 1"), and their plurals ("Lemmas").
+        static func from(_ word: String) -> Kind? {
+            let w = word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            if let kind = single(w) { return kind }
+            if w == "corollaries" { return .corollary }
+            return w.hasSuffix("s") ? single(String(w.dropLast())) : nil
+        }
+
+        /// Whether a reference's word is a plural ("Theorems", "Thms.", "Corollaries").
+        static func isPlural(_ word: String) -> Bool {
+            single(word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))) == nil && from(word) != nil
         }
     }
 
@@ -78,9 +90,19 @@ struct CourseGraph: Equatable {
         pattern: #"^[ \t]*(Definition|Theorem|Lemma|Proposition|Corollary|Example)s?[ \t]*(\d+(?:\.\d+)*)?[ \t]*(?:\(([^()\n]{2,60})\))?[ \t]*(?:[.:](?!\d)|$)"#,
         options: [.caseInsensitive, .anchorsMatchLines])
 
+    /// A reference: the word, its number, and any numbers listed after that ("2.1, 2.2 and 2.4",
+    /// "2.4–2.5"), which count only after a plural.
     private static let reference = try! NSRegularExpression(
-        pattern: #"\b(Definition|Def|Theorem|Thm|Lemma|Lem|Proposition|Prop|Corollary|Cor|Example|Ex)\.?\s*(\d+(?:\.\d+)*)"#,
+        pattern: #"\b(Definitions?|Defs?|Theorems?|Thms?|Lemmas?|Lems?|Propositions?|Props?|Corollary|Corollaries|Cors?|Examples?|Exs?)\.?\s*(\d+(?:\.\d+)*)((?:\s*(?:,\s*and\b|,|and\b|&|[-–])\s*\d+(?:\.\d+)*)*)"#,
         options: [.caseInsensitive])
+
+    /// Pure: the numbers a reference names. "Lemmas 2.1 and 2.2" names both, and a range
+    /// ("Corollaries 2.4–2.5") its two ends; "Lemma 2.1 and 2 more steps" names only 2.1.
+    static func numbers(word: String, first: String, listed: String) -> [String] {
+        guard Kind.isPlural(word) else { return [first] }
+        let digits = CharacterSet(charactersIn: "0123456789.")
+        return [first] + listed.components(separatedBy: digits.inverted).filter { !$0.isEmpty }
+    }
 
     /// Pure: whether the line before `location` is wrapped body text that runs on into it: at
     /// least 40 characters, ending in a small letter, a comma or an open bracket.
@@ -148,11 +170,15 @@ struct CourseGraph: Equatable {
             guard let block = blocks[node.id] else { continue }
             let ns = block as NSString
             for match in reference.matches(in: block, range: NSRange(location: 0, length: ns.length)) {
-                guard let kind = Kind.from(ns.substring(with: match.range(at: 1))) else { continue }
-                let key = Self.key(kind, number: ns.substring(with: match.range(at: 2)), name: "")
-                guard key != node.key, let candidates = byKey[key] else { continue }
-                let target = candidates.first { $0.path == node.path } ?? (candidates.count == 1 ? candidates[0] : nil)
-                if let target, target.id != node.id { edges.insert(Edge(from: node.id, to: target.id)) }
+                let word = ns.substring(with: match.range(at: 1))
+                guard let kind = Kind.from(word) else { continue }
+                let listed = match.range(at: 3).location == NSNotFound ? "" : ns.substring(with: match.range(at: 3))
+                for number in Self.numbers(word: word, first: ns.substring(with: match.range(at: 2)), listed: listed) {
+                    let key = Self.key(kind, number: number, name: "")
+                    guard key != node.key, let candidates = byKey[key] else { continue }
+                    let target = candidates.first { $0.path == node.path } ?? (candidates.count == 1 ? candidates[0] : nil)
+                    if let target, target.id != node.id { edges.insert(Edge(from: node.id, to: target.id)) }
+                }
             }
         }
         // Terms: a definition with a name ("Definition 2.1 (Limit)") is used wherever its name
