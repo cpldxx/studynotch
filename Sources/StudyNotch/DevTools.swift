@@ -738,6 +738,19 @@ enum DevTools {
               && twins.edges == [CourseGraph.Edge(from: "/c/Week 1/notes.pdf#Theorem 2", to: "/c/Week 1/notes.pdf#Example 1"),
                                  CourseGraph.Edge(from: "/c/Week 2/notes.pdf#Theorem 2", to: "/c/Week 2/notes.pdf#Example 1")]
               && twins.node(file: "notes.pdf", key: "Theorem 2")?.path == "/c/Week 1/notes.pdf")
+        // The page shown beside the graph
+        let previewPDF = FileManager.default.temporaryDirectory.appendingPathComponent("studynotch-preview-\(UUID().uuidString).pdf")
+        makePDF(at: previewPDF, pages: ["The page as it was first."])
+        let firstDrawn = PagePreview.image(previewPDF.path, 1)
+        let drawnAgain = PagePreview.image(previewPDF.path, 1)
+        makePDF(at: previewPDF, pages: ["A new page under the old name.", "And a second one."], fontSize: 40)
+        try? FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: previewPDF.path)
+        let drawnAfter = PagePreview.image(previewPDF.path, 1)
+        try? FileManager.default.removeItem(at: previewPDF)
+        check("graph: a PDF replaced under the same name shows its new page, not the picture kept from before",
+              firstDrawn != nil && drawnAgain === firstDrawn && drawnAfter != nil && drawnAfter !== firstDrawn
+              && drawnAfter?.tiffRepresentation != firstDrawn?.tiffRepresentation
+              && PagePreview.image(previewPDF.path, 1) == nil)
         // The course profile (the user's request, 2026-11-25)
         let sourceText = CourseStore.profileSources([(name: "Course outline.pdf", pages: ["Grading: quizzes 20%, midterm 30%, final 50%.", "", "Page 3", "Page 4"]),
                                                      (name: "Quiz 1.pdf", pages: [String(repeating: "x", count: 3000)])], limit: 2000)

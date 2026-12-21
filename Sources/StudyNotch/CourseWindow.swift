@@ -421,7 +421,8 @@ struct PagePreview: View {
 
     /// The last page drawn, "path#page", for the click-through test.
     static var lastShown = ""
-    private static var cache: [String: NSImage] = [:]
+    /// Each picture with its PDF's date, so a PDF replaced under the same name is drawn again.
+    private static var cache: [String: (stamp: Date, image: NSImage)] = [:]
 
     var body: some View {
         if let image = Self.image(path, page) {
@@ -436,16 +437,17 @@ struct PagePreview: View {
 
     static func image(_ path: String, _ page: Int) -> NSImage? {
         let key = "\(path)#\(page)"
-        if let hit = cache[key] {
+        let stamp = ((try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date) ?? .distantPast
+        if let hit = cache[key], hit.stamp == stamp {
             lastShown = key
-            return hit
+            return hit.image
         }
         guard let doc = PDFDocument(url: URL(fileURLWithPath: path)), let pdfPage = doc.page(at: page - 1) else { return nil }
         let box = pdfPage.bounds(for: .mediaBox)
         let scale = 1400 / max(box.width, box.height, 1)
         let image = pdfPage.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .mediaBox)
         if cache.count > 40 { cache.removeAll() }
-        cache[key] = image
+        cache[key] = (stamp, image)
         lastShown = key
         return image
     }
