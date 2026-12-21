@@ -84,12 +84,15 @@ enum MaterialKind: String, CaseIterable, Codable {
         if has(w, ["practice", "mock", "prep", "preparation"])
             || (has(w, ["sheet"]) && has(w, ["formula", "cheat", "aid", "crib"]))
             || (has(w, ["review", "sample", "aid", "guide"]) && has(w, examWords + quizWords)) { return .examPrep }
-        if has(w, examWords) { return .exams }
+        // "Final" is also the final copy of something ("Assignment 3 final", "notes_final"): alone
+        // it names an exam only when nothing else in the name says what the file is.
+        if has(w, examWords.filter { $0 != "final" }) { return .exams }
         if has(w, quizWords) { return .quizzes }
         if has(w, ["assignment", "homework", "hw", "pset"]) || numbered(w, ["a"])
             || zip(w, w.dropFirst()).contains(where: { $0 == "problem" && ($1 == "set" || $1 == "sets") }) { return .assignments }
         if has(w, ["lecture", "lec", "slide", "week"]) { return .lectureNotes }
         if has(w, ["note", "chapter", "textbook", "book", "handout", "module"]) || numbered(w, ["ch"]) { return .courseNotes }
+        if has(w, ["final"]) { return .exams }
         return nil
     }
 

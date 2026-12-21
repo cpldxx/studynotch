@@ -646,6 +646,15 @@ enum DevTools {
         let misread = named.filter { MaterialKind.of(name: $0.0) != $0.1 }.map(\.0)
         check("sorting: a file's kind from its name (examples aren't exams, testing isn't a test)\(misread.isEmpty ? "" : ": \(misread)")",
               misread.isEmpty)
+        let finals: [(String, MaterialKind)] = [
+            ("Assignment 3 final.pdf", .assignments), ("A2_final.pdf", .assignments), ("notes_final.pdf", .courseNotes),
+            ("Lecture 12 final.pdf", .lectureNotes), ("Quiz 3 final version.pdf", .quizzes),
+            ("Final.pdf", .exams), ("Final 2024.pdf", .exams), ("final_solutions.pdf", .exams), ("Finals F25.pdf", .exams),
+            ("Final exam notes.pdf", .exams), ("Midterm final copy.pdf", .exams), ("Final review.pdf", .examPrep),
+        ]
+        let misfiled = finals.filter { MaterialKind.of(name: $0.0) != $0.1 }.map(\.0)
+        check("sorting: \"final\" beside an assignment's, a quiz's or the notes' own word is the final copy, not an exam\(misfiled.isEmpty ? "" : ": \(misfiled)")",
+              misfiled.isEmpty && MaterialKind.of(name: "scan.pdf", folder: "Final") == .exams)
         check("sorting: with no sign in the name, a linked file's folder decides, then the top of its first page",
               MaterialKind.of(name: "Q1.pdf", folder: "Quizzes") == .quizzes
               && MaterialKind.of(name: "scan 0412.pdf", firstPage: "MATH 237 Fall 2025\nMidterm Examination\nName:") == .exams
