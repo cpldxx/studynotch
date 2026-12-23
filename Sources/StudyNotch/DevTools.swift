@@ -1109,6 +1109,26 @@ enum DevTools {
         check("prompt carries course, excerpt, quote, history", prompt.contains("TEST 101") && prompt.contains("page=\"2\"")
               && prompt.contains("f is differentiable") && prompt.contains("tangent plane") && prompt.contains("<question>\nExample"))
 
+        // Questions waiting for the Claude app: one stays on the list until its link is opened.
+        var waitingIDs = ["a", "b"], openedIDs: [String] = [], laterRuns: [() -> Void] = [], claudeOpen = true
+        let handover = ClaudeApp.Handover(waiting: { waitingIDs }, setWaiting: { waitingIDs = $0 },
+                                          isRunning: { claudeOpen }, open: { openedIDs.append($0) },
+                                          later: { laterRuns.append($1) })
+        handover.start(after: 0)
+        let keptUntilOpened = waitingIDs == ["a", "b"]
+        laterRuns[0]()
+        claudeOpen = false
+        laterRuns[1]()
+        check("claude app: a waiting question leaves the list only when its link is opened",
+              keptUntilOpened && openedIDs == ["a"] && waitingIDs == ["b"])
+        claudeOpen = true
+        laterRuns = []
+        handover.start(after: 0)
+        handover.start(after: 0)
+        laterRuns.forEach { $0() }
+        check("claude app: what is left is handed over once, when Claude opens again",
+              openedIDs == ["a", "b"] && waitingIDs.isEmpty)
+
         print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
         return failures == 0
     }

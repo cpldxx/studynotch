@@ -54,15 +54,36 @@ enum ClaudeApp {
         set { UserDefaults.standard.set(newValue, forKey: waitingKey) }
     }
 
-    /// Hands over the questions that waited, one every two seconds, starting after `delay`.
-    private static func handOver(after delay: TimeInterval) {
-        let list = waiting
-        guard !list.isEmpty else { return }
-        waiting = []
-        for (i, id) in list.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay + Double(i) * 2) { open(id, bringForward: false) }
+    /// Handing over the questions that waited, one every two seconds. Its parts are passed in, so
+    /// the self-test can run it without the Claude app.
+    struct Handover {
+        var waiting: () -> [String]
+        var setWaiting: ([String]) -> Void
+        var isRunning: () -> Bool
+        var open: (String) -> Void
+        var later: (TimeInterval, @escaping () -> Void) -> Void
+
+        func start(after delay: TimeInterval) {
+            let list = waiting()
+            guard !list.isEmpty else { return }
+            for (i, id) in list.enumerated() {
+                // Claude may have quit again (the link would open it), or an earlier round took this one.
+                later(delay + Double(i) * 2) {
+                    let left = waiting()
+                    guard isRunning(), left.contains(id) else { return }
+                    setWaiting(left.filter { $0 != id })
+                    open(id)
+                }
+            }
+            dlog("claude app: handing over \(list.count) waiting")
         }
-        dlog("claude app: handed over \(list.count) waiting")
+    }
+
+    private static func handOver(after delay: TimeInterval) {
+        Handover(waiting: { waiting }, setWaiting: { waiting = $0 }, isRunning: { isRunning },
+                 open: { open($0, bringForward: false) },
+                 later: { DispatchQueue.main.asyncAfter(deadline: .now() + $0, execute: $1) })
+            .start(after: delay)
     }
 
     /// At launch: hand over what waited if Claude is open, and again whenever it opens.
