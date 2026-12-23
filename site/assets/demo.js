@@ -803,7 +803,7 @@
     card.appendChild(fresh(el('div', 'island-answer', data[preset.id])));
     card.appendChild(fresh(el('div', 'island-source', inSession ? 'Source: ' + data.source : 'In a session it also finds the page in your course material.')));
     var rest = firstPresets.filter(function (p) { return p.id !== preset.id; });
-    composer(card, 'Where are you still stuck?', rest, function (next) { waiting(sentence, key, next); });
+    composer(card, 'Where are you stuck?', rest, function (next) { waiting(sentence, key, next); });
     layer.appendChild(card);
     pin(card, sentence, was.at);
     arrive(card, was);
