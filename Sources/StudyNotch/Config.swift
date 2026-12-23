@@ -243,15 +243,27 @@ extension AppConfig {
         }
     }
 
-    /// Pure: whether a course can be called this. Empty, taken and the built-in name are refused,
-    /// and so is a name that would share another course's folder ("A-B" beside "A/B") or have no
-    /// folder of its own (".."): removing that course would put someone else's files in the Trash.
+    /// Pure: whether a course can be called this. Empty and unchanged names wait for typing; the
+    /// others that are refused have a reason (`nameProblem`).
     func canName(_ name: String, renaming old: String? = nil) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed != old else { return false }
-        guard !trimmed.allSatisfy({ "/:.".contains($0) }) else { return false }
+        return !trimmed.isEmpty && trimmed != old && nameProblem(name, renaming: old) == nil
+    }
+
+    /// Pure: why a course can't be called this, for the line under the name field. Taken (the
+    /// built-in name too) is refused, and so is a name that would share another course's folder
+    /// ("A-B" beside "A/B") or have no folder of its own (".."): removing that course would put
+    /// someone else's files in the Trash.
+    func nameProblem(_ name: String, renaming old: String? = nil) -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != old else { return nil }
+        guard !trimmed.allSatisfy({ "/:.".contains($0) }) else { return "Add a letter or a number." }
         let folder = CourseStore.folderName(trimmed)
-        return !courses.contains { $0 != old && CourseStore.folderName($0).caseInsensitiveCompare(folder) == .orderedSame }
+        guard let other = courses.first(where: { $0 != old && CourseStore.folderName($0).caseInsensitiveCompare(folder) == .orderedSame })
+        else { return nil }
+        return other.caseInsensitiveCompare(trimmed) == .orderedSame
+            ? "That name is already taken."
+            : "Another course uses that folder."
     }
 
     /// Renames a course everywhere in the settings.

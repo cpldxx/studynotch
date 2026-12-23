@@ -441,6 +441,12 @@ enum DevTools {
               && !linking.canName("..") && !linking.canName(".") && !linking.canName("/")
               && CourseStore.shared.path("..").standardizedFileURL.path.hasPrefix(Paths.courses.standardizedFileURL.path + "/")
               && CourseStore.shared.path(".").standardizedFileURL.path.hasPrefix(Paths.courses.standardizedFileURL.path + "/"))
+        check("course names: a refused name says why, an empty or unchanged one says nothing",
+              linking.nameProblem(" algebra ") == "That name is already taken."
+              && slashed.nameProblem("A-B") == "Another course uses that folder."
+              && linking.nameProblem("..") == "Add a letter or a number."
+              && linking.nameProblem("  ") == nil && linking.nameProblem("Calculus") == nil
+              && linking.nameProblem("Algebra", renaming: "Algebra") == nil && linking.nameProblem("ALGEBRA", renaming: "Algebra") == nil)
         linking.rename("Algebra", to: "Algebra II")
         check("rename: the course, its id and its folders move together",
               linking.courses == ["General", "Algebra II"] && linking.folders(for: "Algebra II") == ["/x/Algebra"]
