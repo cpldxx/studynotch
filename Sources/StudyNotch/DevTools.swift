@@ -741,6 +741,18 @@ enum DevTools {
               && GraphPane.shortLabel(graph.node("/c/Lecture 3.pdf#Theorem 3.3")!) == "Squeeze Theorem"
               && CourseWindowView.summary(graph, files: 2, loading: false) == "5 dots · 5 lines · 2 files"
               && CourseWindowView.summary(nil, files: 0, loading: true) == "Reading the notes")
+        // The course window is kept when it is closed: the next course must not open zoomed and
+        // dragged the way the last one was left.
+        let seen = CourseWindowState()
+        seen.take("MATH 237")
+        seen.scale = 3
+        seen.offset = CGSize(width: 900, height: -400)
+        seen.selected = "/c/Lecture 3.pdf#Lemma 3.4"
+        seen.take("MATH 237")
+        let zoomKept = seen.scale == 3 && seen.offset == CGSize(width: 900, height: -400) && seen.selected != nil
+        seen.take("STAT 230")
+        check("graph: another course opens with its whole graph in view, the same one stays where it was",
+              zoomKept && seen.scale == 1 && seen.offset == .zero && seen.selected == nil && seen.course == "STAT 230")
         // A linked folder's week folders often hold PDFs of the same name, each with its own "Example 1".
         let twins = CourseGraph.extract([
             ("notes.pdf", "/c/Week 1/notes.pdf", ["Example 1. A first one.\nTheorem 2. It follows from Example 1."]),

@@ -15,6 +15,11 @@ final class CourseWindowState: ObservableObject {
     @Published var loading = false
     @Published var selected: String?
     @Published var hovered: String?
+    /// How far the graph is zoomed and dragged. They belong to the course on show: the window is
+    /// kept when it is closed, and the next course used to open as zoomed and as far off to the
+    /// side as the last one was left, sometimes with no dot in view.
+    @Published var scale: CGFloat = 1
+    @Published var offset: CGSize = .zero
     /// How the course is taught and tested, as the AI wrote it (`profile.md`).
     @Published var profile = ""
     @Published var profileDate: Date?
@@ -40,8 +45,9 @@ final class CourseWindowState: ObservableObject {
         }
     }
 
-    /// Reads the course's files and builds its graph off the main thread.
-    func load(_ course: String, folders: [String]) {
+    /// The window turns to this course. Another course starts clean; the same one (its files
+    /// changed, or the window was shown again) keeps what was picked and where the graph was.
+    func take(_ course: String) {
         if course != self.course {
             selected = nil
             hovered = nil
@@ -49,10 +55,17 @@ final class CourseWindowState: ObservableObject {
             files = []
             writing = false
             profileError = nil
+            scale = 1
+            offset = .zero
         }
         profile = CourseStore.shared.profile(course)
         profileDate = CourseStore.shared.profileDate(course)
         self.course = course
+    }
+
+    /// Reads the course's files and builds its graph off the main thread.
+    func load(_ course: String, folders: [String]) {
+        take(course)
         loading = true
         token += 1
         let mine = token
@@ -130,7 +143,11 @@ final class CourseWindowController {
             return
         }
         window?.title = new
+        // The same course under its new name: its graph stays where it was.
+        let (scale, offset) = (state.scale, state.offset)
         state.load(new, folders: model.config.folders(for: new))
+        state.scale = scale
+        state.offset = offset
     }
 
     /// The course's files changed on the island's Edit page while this window showed it: its Files
@@ -199,9 +216,7 @@ struct CourseWindowView: View {
 
 struct GraphPane: View {
     @ObservedObject var state: CourseWindowState
-    @State private var scale: CGFloat = 1
     @State private var pinch: CGFloat = 1
-    @State private var offset: CGSize = .zero
     @State private var drag: CGSize = .zero
 
     var body: some View {
@@ -291,14 +306,14 @@ struct GraphPane: View {
             .gesture(DragGesture(minimumDistance: 4)
                 .onChanged { drag = $0.translation }
                 .onEnded { value in
-                    offset.width += value.translation.width
-                    offset.height += value.translation.height
+                    state.offset.width += value.translation.width
+                    state.offset.height += value.translation.height
                     drag = .zero
                 })
             .simultaneousGesture(MagnificationGesture()
                 .onChanged { pinch = $0 }
                 .onEnded { value in
-                    scale = min(4, max(0.5, scale * value))
+                    state.scale = min(4, max(0.5, state.scale * value))
                     pinch = 1
                 })
             .onTapGesture(coordinateSpace: .local) { at in
@@ -311,11 +326,11 @@ struct GraphPane: View {
     /// Where a dot goes: its layout spot inside the pane, clear of the legend at the bottom, then
     /// zoomed about the middle and moved by dragging.
     private func place(_ node: CourseGraph.Node, in size: CGSize) -> CGPoint {
-        let s = scale * pinch
+        let s = state.scale * pinch
         let area = CGRect(x: 24, y: 12, width: max(1, size.width - 48), height: max(1, size.height - 64))
         let cx = area.midX, cy = area.midY
-        return CGPoint(x: (area.minX + node.x * area.width - cx) * s + cx + offset.width + drag.width,
-                       y: (area.minY + node.y * area.height - cy) * s + cy + offset.height + drag.height)
+        return CGPoint(x: (area.minX + node.x * area.width - cx) * s + cx + state.offset.width + drag.width,
+                       y: (area.minY + node.y * area.height - cy) * s + cy + state.offset.height + drag.height)
     }
 
     private func nearest(_ graph: CourseGraph, to point: CGPoint, in size: CGSize) -> String? {
