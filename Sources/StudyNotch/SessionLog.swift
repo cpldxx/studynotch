@@ -112,7 +112,9 @@ enum StudyStats {
     static func week(_ records: [SessionRecord], now: Date, calendar: Calendar = .current) -> [DayTotal] {
         let todayStart = calendar.startOfDay(for: now)
         var days = (0..<7).reversed().compactMap { back -> DayTotal? in
-            calendar.date(byAdding: .day, value: -back, to: todayStart).map { DayTotal(day: $0, minutes: 0) }
+            // Each day from its own start: where the clocks skip midnight (Havana, Cairo, Santiago),
+            // a day starts at 1:00, and counting back whole days from it lands an hour into the others.
+            calendar.date(byAdding: .day, value: -back, to: todayStart).map { DayTotal(day: calendar.startOfDay(for: $0), minutes: 0) }
         }
         for r in records {
             let start = calendar.startOfDay(for: r.end)

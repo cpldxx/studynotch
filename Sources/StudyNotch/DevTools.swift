@@ -1133,6 +1133,18 @@ enum DevTools {
               slept.end == night.deadline && StudyStats.today([slept], now: cal(2026, 11, 19, 8)).minutes == 0
               && StudyStats.week([slept], now: cal(2026, 11, 19, 8))[5].minutes == 30
               && AppModel.record(of: night, at: night.start.addingTimeInterval(600)).end == night.start.addingTimeInterval(600))
+        // Havana's clocks go from 0:00 straight to 1:00 on the second Sunday of March: that day has
+        // no midnight, and the six days before it used to show as empty on the Record tab.
+        var havana = Calendar(identifier: .gregorian)
+        havana.timeZone = TimeZone(identifier: "America/Havana")!
+        let spring = havana.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 12))!
+        let dayBefore = SessionRecord(course: "A", task: "", start: spring, end: spring.addingTimeInterval(-21 * 3600), plannedMinutes: 50,
+                                      focusSeconds: 30 * 60, distractSeconds: 0, questions: [])
+        let noMidnight = StudyStats.week([dayBefore, records[0]], now: spring, calendar: havana)
+        check("record: the week is right on the day the clocks skip midnight",
+              noMidnight.count == 7 && noMidnight[5].minutes == 30 && noMidnight.reduce(0) { $0 + $1.minutes } == 30
+              && Set(noMidnight.map { havana.component(.day, from: $0.day) }) == Set(2...8)
+              && StudyStats.week([dayBefore], now: spring.addingTimeInterval(2 * 86400), calendar: havana).map(\.minutes) == [0, 0, 0, 30, 0, 0, 0])
 
         // Prompt
         let prompt = Prompts.user(course: course, note: "Notation: grad f", located: hit, quote: "f is differentiable",
