@@ -636,6 +636,25 @@ enum DevTools {
               && !CourseStore.shared.trashMaterial(shelf.appendingPathComponent("notes.pdf"), course: "Linear Algebra")
               && FileManager.default.fileExists(atPath: shelf.appendingPathComponent("notes.pdf").path))
 
+        // A newer PDF under a name the course already has: it used to be counted as added and left out.
+        let firstDraft = home.appendingPathComponent("Shelf/old/Chapter 1.pdf"), redraft = home.appendingPathComponent("Shelf/new/chapter 1.pdf")
+        for (file, text) in [(firstDraft, "first version"), (redraft, "second version")] {
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? Data(text.utf8).write(to: file)
+        }
+        func copies() -> [String: String] {
+            Dictionary(uniqueKeysWithValues: CourseStore.shared.ownMaterials("SAME 1").map {
+                ($0.lastPathComponent, (try? String(contentsOf: $0, encoding: .utf8)) ?? "")
+            })
+        }
+        let firstAdded = CourseStore.shared.addMaterial(firstDraft, course: "SAME 1")
+        let secondAdded = CourseStore.shared.addMaterial(redraft, course: "SAME 1")
+        check("add PDFs: a different file with a name the course has is kept beside it",
+              firstAdded && secondAdded && copies() == ["Chapter 1.pdf": "first version", "chapter 1 (2).pdf": "second version"])
+        check("add PDFs: the same file added again makes no second copy",
+              CourseStore.shared.addMaterial(firstDraft, course: "SAME 1") && CourseStore.shared.addMaterial(redraft, course: "SAME 1")
+              && copies().count == 2)
+
         // Sorting a course's files by kind (the user's request, 2026-11-25)
         let named: [(String, MaterialKind)] = [
             ("Lecture 9.pdf", .lectureNotes), ("MATH237_Lec03_slides.pdf", .lectureNotes), ("Week 5.pdf", .lectureNotes),

@@ -530,7 +530,21 @@ final class CourseStore {
     @discardableResult
     func addMaterial(_ source: URL, course: String) -> Bool {
         guard source.pathExtension.lowercased() == "pdf" else { return false }
-        if ownMaterials(course).contains(where: { $0.lastPathComponent == source.lastPathComponent }) { return true }
+        // The same file again is already there. A different one under a name the course has (an
+        // updated copy of the notes, say) is kept beside the old one, as "Name (2).pdf".
+        let own = ownMaterials(course)
+        let taken = Set(own.map { $0.lastPathComponent.lowercased() })
+        var name = source.lastPathComponent
+        let base = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
+        var number = 2
+        while taken.contains(name.lowercased()) {
+            let same = own.filter { $0.lastPathComponent.lowercased() == name.lowercased() }
+            if same.contains(where: { FileManager.default.contentsEqual(atPath: source.resolvingSymlinksInPath().path, andPath: $0.path) }) {
+                return true
+            }
+            name = "\(base) (\(number)).\(ext)"
+            number += 1
+        }
         let firstPage = MaterialKind.of(name: source.lastPathComponent) == .other
             ? (PDFDocument(url: source)?.page(at: 0)?.string ?? "") : ""
         let kind = MaterialKind.of(name: source.lastPathComponent, firstPage: firstPage)
@@ -538,7 +552,7 @@ final class CourseStore {
             .appendingPathComponent(kind.rawValue, isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: source, to: folder.appendingPathComponent(source.lastPathComponent))
+            try FileManager.default.copyItem(at: source, to: Self.freeName(name, in: folder))
             return true
         } catch {
             return false
