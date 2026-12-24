@@ -377,6 +377,13 @@ enum DevTools {
         } else {
             check("api stream: refusal reported", false)
         }
+        // An answer that ran out of room is only its start, like a tool stopped at the time limit.
+        check("api stream: an answer cut at the length limit isn't shown as whole",
+              ["max_tokens", "model_context_window_exceeded"].allSatisfy { reason in
+                  AIEngine.parseSSELine(#"data: {"type":"message_delta","delta":{"stop_reason":""# + reason + #""}}"#)
+                      == [.failed(AIEngine.cutOffMessage)]
+              }
+              && AIEngine.parseSSELine(#"data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}"#).isEmpty)
 
         // Running a tool the way a question does: shell scripts stand in for the AI tools.
         func readAll(_ script: String, input: String = "", grace: Double = 2,

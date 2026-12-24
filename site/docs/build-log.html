@@ -59,6 +59,7 @@
       <li><strong>A course shows how it connects.</strong> Each course has a window with a graph of its notes: every numbered or named definition, theorem, lemma and example is a dot, and a line joins two when one names the other (“by Theorem 2.3”) or uses the term a definition defines. It is read from the PDFs on the Mac, with no AI. Clicking a dot shows what it uses, what uses it, and its own page. A reference that a PDF wraps onto a new line is not taken for a heading. Checked by clicking a dot in the real window: the picked theorem and its page 2 came up.</li>
       <li><strong>A course knows how it is taught and tested.</strong> Once a course’s files are sorted, its outline, quizzes and exams say a lot about the course itself. “Write the profile” sends their first pages to the connected AI once and keeps what it writes: grading, dates, what the quizzes and exams look like, what comes up most and how to prepare, each fact with its file and page. Every question in the course then gets it. Tried for real with Claude: from an outline, a quiz and a midterm it found the 30% midterm on October 21 and the Second Derivative Test in both tests, in 15 seconds.</li>
       <li><strong>An updated PDF is not left out.</strong> Adding a PDF with a name the course already had said it was added, and kept only the old file, so an updated copy of the notes never reached the course. A different file is now kept beside the old one as “Name (2).pdf”; the same file again is not copied twice.</li>
+      <li><strong>An answer that hits the length limit says so.</strong> With an Anthropic API key, an answer that ran out of room stopped mid-way and was shown, logged and remembered as if it were whole. The window now says it was cut off and offers Try again.</li>
     </ol>
 
     <h2 id="why">Decisions, and why</h2>
@@ -136,7 +137,7 @@
     <h3>Checked</h3>
     <ul>
       <li>Building and signing.</li>
-      <li>229 self-tests: drift rules, finding pages in PDFs, sorting course files by kind, reading a course’s graph, a course’s profile, reading settings, parsing AI output, positioning the button and windows, island sizes and mascot positions, and study records.</li>
+      <li>230 self-tests: drift rules, finding pages in PDFs, sorting course files by kind, reading a course’s graph, a course’s profile, reading settings, parsing AI output, positioning the button and windows, island sizes and mascot positions, and study records.</li>
       <li>Renders of every screen state.</li>
       <li>The app launching, with its window on the top row above the menu bar.</li>
       <li>Real answers through the Claude app’s sign-in. A text question took about 2 seconds to its first word, and text inside a screenshot was read too.</li>

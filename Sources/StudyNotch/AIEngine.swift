@@ -739,6 +739,9 @@ final class AIEngine {
         return []
     }
 
+    /// What the question window says when the answer ran out of room. What came before is only its start.
+    static let cutOffMessage = "The answer was too long and got cut off. Ask about a smaller part."
+
     /// One line of the Messages API event stream.
     static func parseSSELine(_ line: String) -> [AIEvent] {
         guard line.hasPrefix("data:") else { return [] }
@@ -753,8 +756,13 @@ final class AIEngine {
                 return [.delta(text)]
             }
         case "message_delta":
-            if let delta = object["delta"] as? [String: Any], delta["stop_reason"] as? String == "refusal" {
+            switch (object["delta"] as? [String: Any])?["stop_reason"] as? String {
+            case "refusal":
                 return [.failed("It says it can’t answer this question. Try asking another way.")]
+            case "max_tokens", "model_context_window_exceeded":
+                return [.failed(cutOffMessage)]
+            default:
+                break
             }
         case "error":
             let message = (object["error"] as? [String: Any])?["message"] as? String
