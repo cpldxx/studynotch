@@ -709,7 +709,8 @@ final class CourseStore {
     /// The course's memory, oldest first: one line per question answered in it.
     func memory(_ course: String) -> [String] {
         let file = path(course).appendingPathComponent("memory.md")
-        let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        // A line cut inside a character shows a "\u{FFFD}" there; it must not hide the others.
+        let text = String(decoding: (try? Data(contentsOf: file)) ?? Data(), as: UTF8.self)
         return text.components(separatedBy: "\n").filter { $0.hasPrefix("- ") }
     }
 

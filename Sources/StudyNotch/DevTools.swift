@@ -168,6 +168,17 @@ enum DevTools {
                                         focusSeconds: 60, distractSeconds: 0, questions: ["After the cut"]))
         check("a session saved after a half-written line starts its own line",
               SessionLog.lastStuck(course: "OLD 100") == ["After the cut"])
+        // The cut can fall inside a character ("é" is two bytes): the file is then not UTF-8 as a whole.
+        let cutLine = Data(#"{"course":"TEST 101","task":"Caf"#.utf8) + Data([0xC3])
+        try? ((logBefore ?? Data()) + cutLine + Data([0x0A])).write(to: Paths.sessions)
+        SessionLog.append(SessionRecord(course: "OLD 100", task: "", start: Date(), end: Date(), plannedMinutes: 50,
+                                        focusSeconds: 60, distractSeconds: 0, questions: ["Still here?"]))
+        let readPastCut = SessionLog.lastStuck(course: course) == ["I don’t get this: Theorem 2"]
+            && SessionLog.lastStuck(course: "OLD 100") == ["Still here?"]
+        SessionLog.rename("OLD 100", to: "NEW 100")
+        check("a log line cut inside a character hides no other session, and a rename keeps it",
+              readPastCut && SessionLog.lastStuck(course: "NEW 100") == ["Still here?"]
+              && (try? Data(contentsOf: Paths.sessions))?.range(of: cutLine + Data([0x0A])) != nil)
         if let logBefore { try? logBefore.write(to: Paths.sessions) }
 
         // Command lines
@@ -585,6 +596,11 @@ enum DevTools {
         CourseStore.shared.remember(course: "PROJ 1", line: "- 2026-11-26 · C")
         check("memory: a line is added on its own line when the file was edited to end without a newline",
               !edited.hasSuffix("\n") && CourseStore.shared.memory("PROJ 1") == ["- 2026-11-24 · A", "- 2026-11-26 · C"])
+        let wholeMemory = (try? Data(contentsOf: memoryFile)) ?? Data()
+        try? (wholeMemory + Data("- 2026-11-27 · Caf".utf8) + Data([0xC3, 0x0A])).write(to: memoryFile)
+        check("memory: a line cut inside a character hides no other line",
+              Array(CourseStore.shared.memory("PROJ 1").prefix(2)) == ["- 2026-11-24 · A", "- 2026-11-26 · C"])
+        try? wholeMemory.write(to: memoryFile)
 
         // Nothing leaves these tests in the real Trash.
         var trashed: [String] = []

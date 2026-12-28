@@ -45,23 +45,25 @@ enum SessionLog {
         }
     }
 
+    /// The log's lines as bytes. Read as one text, a single line cut inside a character ("é" is two
+    /// bytes) made the whole file unreadable: every past session was gone from the Record tab.
+    private static func lines() -> [Data] {
+        ((try? Data(contentsOf: Paths.sessions)) ?? Data()).split(separator: 0x0A).map { Data($0) }
+    }
+
     static func all() -> [SessionRecord] {
-        guard let text = try? String(contentsOf: Paths.sessions, encoding: .utf8) else { return [] }
-        return text.split(separator: "\n").compactMap { line in
-            guard let data = line.data(using: .utf8) else { return nil }
-            return try? decoder.decode(SessionRecord.self, from: data)
-        }
+        let decoder = decoder
+        return lines().compactMap { try? decoder.decode(SessionRecord.self, from: $0) }
     }
 
     /// A course was renamed: its past sessions follow it, so "stuck last time" still finds them.
     /// Only that course's lines are written again. Every other line, one that can't be read included,
     /// stays as it is: the log is the student's record, and a rename is no reason to drop any of it.
     static func rename(_ old: String, to new: String) {
-        guard let text = try? String(contentsOf: Paths.sessions, encoding: .utf8) else { return }
         var changed = false
         var data = Data()
-        for line in text.split(separator: "\n") {
-            var out = Data(line.utf8)
+        for line in lines() {
+            var out = line
             if var record = try? decoder.decode(SessionRecord.self, from: out), record.course == old {
                 record.course = new
                 guard let written = try? encoder.encode(record) else { return }
