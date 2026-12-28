@@ -23,7 +23,10 @@ final class CourseWindowState: ObservableObject {
     /// How the course is taught and tested, as the AI wrote it (`profile.md`).
     @Published var profile = ""
     @Published var profileDate: Date?
-    @Published var writing = false
+    /// The course whose profile is being written. Kept while the window shows another course, so
+    /// coming back doesn't offer the button again: pressing it sent everything a second time.
+    @Published private var writingCourse: String?
+    var writing: Bool { writingCourse == course }
     @Published var profileError: String?
     /// Which AI would write it ("Claude"), or nil when none is connected.
     @Published var aiLabel: String?
@@ -33,12 +36,13 @@ final class CourseWindowState: ObservableObject {
 
     func writeProfile() {
         guard !writing, let onWrite else { return }
-        writing = true
         profileError = nil
         let course = course
+        writingCourse = course
         onWrite(course) { [weak self] error in
-            guard let self, self.course == course else { return }
-            self.writing = false
+            guard let self else { return }
+            if self.writingCourse == course { self.writingCourse = nil }
+            guard self.course == course else { return }
             self.profileError = error
             self.profile = CourseStore.shared.profile(course)
             self.profileDate = CourseStore.shared.profileDate(course)
@@ -53,7 +57,6 @@ final class CourseWindowState: ObservableObject {
             hovered = nil
             graph = nil
             files = []
-            writing = false
             profileError = nil
             scale = 1
             offset = .zero

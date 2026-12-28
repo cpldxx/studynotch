@@ -769,6 +769,26 @@ enum DevTools {
         seen.take("STAT 230")
         check("graph: another course opens with its whole graph in view, the same one stays where it was",
               zoomKept && seen.scale == 1 && seen.offset == .zero && seen.selected == nil && seen.course == "STAT 230")
+        // Writing a profile takes a minute or more; looking at another course meanwhile and coming
+        // back used to offer the button again, and pressing it sent everything a second time.
+        let writer = CourseWindowState()
+        var sent: [String] = []
+        var finish: ((String?) -> Void)?
+        writer.onWrite = { course, done in sent.append(course); finish = done }
+        writer.take("MATH 237")
+        writer.writeProfile()
+        writer.take("STAT 230")
+        let quietElsewhere = !writer.writing
+        writer.take("MATH 237")
+        let stillWriting = writer.writing
+        writer.writeProfile()
+        let askedOnce = sent == ["MATH 237"]
+        writer.take("STAT 230")
+        finish?("No answer")
+        let errorElsewhere = writer.profileError
+        writer.take("MATH 237")
+        check("course window: a profile still being written says so when its course is opened again, and isn't sent twice",
+              quietElsewhere && stillWriting && askedOnce && errorElsewhere == nil && !writer.writing)
         // A linked folder's week folders often hold PDFs of the same name, each with its own "Example 1".
         let twins = CourseGraph.extract([
             ("notes.pdf", "/c/Week 1/notes.pdf", ["Example 1. A first one.\nTheorem 2. It follows from Example 1."]),

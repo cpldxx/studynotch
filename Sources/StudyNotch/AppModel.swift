@@ -739,6 +739,9 @@ final class AppModel: ObservableObject {
 
     /// Writes a course's profile in the background (its own engine, so a question doesn't stop it).
     private let profileEngine = AIEngine()
+    /// Counts the presses of "Write the profile". The files are read before the AI is asked, so an
+    /// earlier press for a course with long PDFs could reach the engine last and stop the newer one.
+    private var profileRuns = 0
 
     /// "Write the profile": the connected AI reads the course's outline, quizzes and exams and
     /// writes how the course is graded and tested into `profile.md`. One real request, only when
@@ -752,6 +755,8 @@ final class AppModel: ObservableObject {
         let linked = config.folders(for: course)
         let model = AIEngine.model(config.ai.model, for: kind)
         let account = connectedAccount
+        profileRuns += 1
+        let mine = profileRuns
         DispatchQueue.global(qos: .userInitiated).async {
             let sources = CourseStore.shared.profileSources(course, folders: linked)
             let project = kind == .apiKey ? nil : CourseStore.shared.syncText(course, folders: linked)
@@ -763,6 +768,7 @@ final class AppModel: ObservableObject {
                     done(problem)
                     return
                 }
+                guard mine == self.profileRuns else { return }
                 var text = ""
                 dlog("profile via \(kind.rawValue)")
                 self.profileEngine.run(request, kind: kind, account: account) { event in
