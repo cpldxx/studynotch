@@ -885,6 +885,7 @@ enum DevTools {
         // A question window open on the course when it is renamed: its review card, and the log and
         // memory of an answer still being written, used to make the old name's folder again.
         adding.thread = AskThread(question: "what is a basis?", answer: "A spanning set with no extra vectors.", course: "Linear Algebra")
+        adding.config.studyVotes = ["Linear Algebra|youtube.com": 2, "General|youtube.com": 1]
         adding.editName = "MATH 136"
         adding.renameCourse()
         check("edit: renaming moves the folder, the links and past sessions",
@@ -893,6 +894,8 @@ enum DevTools {
               && FileManager.default.fileExists(atPath: CourseStore.shared.path("MATH 136").path)
               && !FileManager.default.fileExists(atPath: CourseStore.shared.path("Linear Algebra").path)
               && SessionLog.lastStuck(course: "MATH 136") == ["Why?"])
+        check("edit: a renamed course keeps its “It’s for study” count",
+              adding.config.studyVotes == ["MATH 136|youtube.com": 2, "General|youtube.com": 1])
         adding.saveCard()
         adding.handle(.done, token: adding.runToken)
         // The answer's log and memory lines are written in the background.
@@ -914,6 +917,8 @@ enum DevTools {
         check("edit: removing a course trashes its own folder and leaves the linked one",
               adding.config.courses == ["General"] && trashed.last == "MATH 136" && adding.mode == .home
               && FileManager.default.fileExists(atPath: shelf.appendingPathComponent("notes.pdf").path))
+        check("edit: a removed course's “It’s for study” count goes with it, for no later course of that name",
+              adding.config.studyVotes == ["General|youtube.com": 1])
         adding.saveCard()
         let generalCard = CourseStore.shared.path(AppConfig.generalCourse).appendingPathComponent("cards.md")
         check("edit: a question window open on a removed course saves its card in General, not in a new folder",

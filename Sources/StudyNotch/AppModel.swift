@@ -1036,7 +1036,7 @@ final class AppModel: ObservableObject {
             showNotice("End the session before removing")
             return
         }
-        config.presets.removeAll { $0.course == course }
+        config.remove(course)
         ConfigStore.save(config)
         let trashed = CourseStore.shared.trash(course)
         courseRenamed(course, to: nil)
@@ -1209,7 +1209,7 @@ final class AppModel: ObservableObject {
         guard let n = nudge, var s = session else { return }
         s.tempAllow.insert(n.target)
         session = s
-        let key = "\(s.preset.id)|\(n.target)"
+        let key = AppConfig.voteKey(s.preset.id, n.target)
         config.studyVotes[key, default: 0] += 1
         if config.studyVotes[key, default: 0] >= 3,
            let index = config.presets.firstIndex(where: { $0.id == s.preset.id }),

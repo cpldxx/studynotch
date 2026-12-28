@@ -266,11 +266,33 @@ extension AppConfig {
             : "Another course uses that folder."
     }
 
-    /// Renames a course everywhere in the settings.
+    /// Renames a course everywhere in the settings, its "It’s for study" counts included.
     mutating func rename(_ old: String, to new: String) {
         for index in presets.indices where presets[index].course == old {
-            if presets[index].id == old { presets[index].id = new }
+            if presets[index].id == old {
+                presets[index].id = new
+                moveVotes(of: old, to: new)
+            }
             presets[index].course = new
+        }
+    }
+
+    /// Takes a course out of the settings. Its "It’s for study" counts go too: a later course of
+    /// the same name would start with them, and allow a site for good before its third time.
+    mutating func remove(_ course: String) {
+        for preset in presets where preset.course == course { moveVotes(of: preset.id, to: nil) }
+        presets.removeAll { $0.course == course }
+    }
+
+    /// The key of an "It’s for study" count: the preset, then the site or app.
+    static func voteKey(_ id: String, _ target: String) -> String { "\(id)|\(target)" }
+
+    private mutating func moveVotes(of old: String, to new: String?) {
+        for (key, count) in studyVotes {
+            // The last bar: a course's own name may have one.
+            guard let bar = key.lastIndex(of: "|"), key[..<bar] == old else { continue }
+            studyVotes[key] = nil
+            if let new { studyVotes[Self.voteKey(new, String(key[key.index(after: bar)...]))] = count }
         }
     }
 }
