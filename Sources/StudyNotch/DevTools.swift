@@ -1186,6 +1186,21 @@ enum DevTools {
               slept.end == night.deadline && StudyStats.today([slept], now: cal(2026, 11, 19, 8)).minutes == 0
               && StudyStats.week([slept], now: cal(2026, 11, 19, 8))[5].minutes == 30
               && AppModel.record(of: night, at: night.start.addingTimeInterval(600)).end == night.start.addingTimeInterval(600))
+        // The peek shows today's minutes, and StudyNotch stays open for days: nothing is clicked overnight.
+        let pastSessions = try? Data(contentsOf: Paths.sessions)
+        try? FileManager.default.removeItem(at: Paths.sessions)
+        SessionLog.append(records[0])
+        let overnight = AppModel(preview: true)
+        overnight.refreshStats(at: base)
+        let evening = overnight.today.minutes
+        overnight.followDay(base.addingTimeInterval(3600))
+        let later = overnight.today.minutes
+        overnight.followDay(cal(2026, 11, 19, 8))
+        check("record: today's minutes start again the next morning, with nothing clicked",
+              evening == 40 && later == 40 && overnight.today == DayStats()
+              && overnight.week.last?.minutes == 0 && overnight.week.dropLast().last?.minutes == 40)
+        try? FileManager.default.removeItem(at: Paths.sessions)
+        if let pastSessions { try? pastSessions.write(to: Paths.sessions) }
         // Havana's clocks go from 0:00 straight to 1:00 on the second Sunday of March: that day has
         // no midnight, and the six days before it used to show as empty on the Record tab.
         var havana = Calendar(identifier: .gregorian)

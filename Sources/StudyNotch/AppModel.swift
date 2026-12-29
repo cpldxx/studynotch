@@ -222,6 +222,8 @@ final class AppModel: ObservableObject {
     private var lastVerdict: Verdict = .neutral
     private(set) var runToken = 0
     private var tickCount = 0
+    /// When `today` and `week` were last read.
+    private var statsAt: Date?
     private var waitingSince: Date?
     private var itemsToken = 0
     /// Which Add page was open last (nil = new course), so a drag from Finder comes back to it.
@@ -520,6 +522,7 @@ final class AppModel: ObservableObject {
         let t = Date()
         now = t
         tickCount += 1
+        followDay(t)
 
         if let until = noticeUntil, t > until {
             notice = nil
@@ -651,9 +654,9 @@ final class AppModel: ObservableObject {
         focusedCourse = course
     }
 
-    func refreshStats() {
+    func refreshStats(at t: Date = Date()) {
+        statsAt = t
         let records = SessionLog.all()
-        let t = Date()
         var stats = StudyStats.today(records, now: t)
         if let s = session {
             stats.minutes += s.focusSeconds / 60
@@ -663,6 +666,13 @@ final class AppModel: ObservableObject {
         var days = StudyStats.week(records, now: t)
         if let s = session, !days.isEmpty { days[days.count - 1].minutes += s.focusSeconds / 60 }
         week = days
+    }
+
+    /// The clock calls this every second. StudyNotch stays open for days: until the island was
+    /// opened, the peek went on showing yesterday's minutes as today's.
+    func followDay(_ t: Date) {
+        guard let last = statsAt, !Calendar.current.isDate(last, inSameDayAs: t) else { return }
+        refreshStats(at: t)
     }
 
     /// The mascot was clicked: it hops and says something short.
