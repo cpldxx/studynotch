@@ -1193,6 +1193,24 @@ enum DevTools {
         check("record: the card after a session shows the minutes the Record tab counts",
               AppModel.summary(of: almost).focusMinutes == 24 && AppModel.summary(of: almost).distractMinutes == 1
               && StudyStats.today([AppModel.record(of: almost, at: night.deadline)], now: night.deadline).minutes == 24)
+        // 20 min of focus and 90 s of real drifting, then 70 s on a lecture video until the card is answered.
+        let video = AppModel(preview: true)
+        video.session = night
+        video.session?.focusSeconds = 20 * 60
+        video.session?.distractSeconds = 160
+        video.driftTarget = "youtube.com"
+        video.driftSeconds = 70
+        video.nudge = NudgeInfo(target: "youtube.com", seconds: 60, shownAt: base)
+        video.nudgeIsStudy()
+        check("drift card: \"It's for study\" counts the time that brought it up as focus",
+              video.session?.focusSeconds == 20 * 60 + 70 && video.session?.distractSeconds == 90 && video.driftSeconds == 0)
+        // The front changed to another distraction while the card was up: that time is not the video's.
+        video.driftTarget = "reddit.com"
+        video.driftSeconds = 5
+        video.session?.distractSeconds += 5
+        video.nudgeIsStudy()
+        check("drift card: \"It's for study\" leaves another place's time as drifting",
+              video.session?.focusSeconds == 20 * 60 + 70 && video.session?.distractSeconds == 95)
         // The peek shows today's minutes, and StudyNotch stays open for days: nothing is clicked overnight.
         let pastSessions = try? Data(contentsOf: Paths.sessions)
         try? FileManager.default.removeItem(at: Paths.sessions)

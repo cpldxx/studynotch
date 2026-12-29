@@ -216,8 +216,10 @@ final class AppModel: ObservableObject {
     private var mascotLineUntil: Date?
     private var greetingUntil: Date?
     private var noticeUntil: Date?
-    private var driftSeconds = 0
-    private var driftTarget = ""
+    /// How long the place in front has been a distraction without a pause, and which place it is.
+    /// Not private for the self-test.
+    var driftSeconds = 0
+    var driftTarget = ""
     private var cooldown: [String: Date] = [:]
     private var lastVerdict: Verdict = .neutral
     private(set) var runToken = 0
@@ -1230,6 +1232,13 @@ final class AppModel: ObservableObject {
     func nudgeIsStudy() {
         guard let n = nudge, var s = session else { return }
         s.tempAllow.insert(n.target)
+        // The time there that brought the card up was study too, so it doesn't stay in "drifted".
+        // Only while that place is still the one being counted: another one's time is its own.
+        if driftTarget == n.target {
+            let studied = min(driftSeconds, s.distractSeconds)
+            s.distractSeconds -= studied
+            s.focusSeconds += studied
+        }
         session = s
         let key = AppConfig.voteKey(s.preset.id, n.target)
         config.studyVotes[key, default: 0] += 1
