@@ -1131,11 +1131,17 @@ final class AppModel: ObservableObject {
                       distractSeconds: s.distractSeconds, questions: s.questions)
     }
 
+    /// Pure: what the card after a session says. Whole minutes gone by, as the running session and
+    /// the Record tab count them: rounded, the card said a minute more than both.
+    static func summary(of s: ActiveSession) -> SessionSummary {
+        SessionSummary(preset: s.preset, focusMinutes: s.focusSeconds / 60,
+                       distractMinutes: s.distractSeconds / 60, questions: s.questions)
+    }
+
     private func finishSession(auto: Bool, quietly: Bool = false) {
         guard let s = session else { return }
         SessionLog.append(Self.record(of: s, at: Date()))
-        summary = SessionSummary(preset: s.preset, focusMinutes: Int((Double(s.focusSeconds) / 60).rounded()),
-                                 distractMinutes: Int((Double(s.distractSeconds) / 60).rounded()), questions: s.questions)
+        summary = Self.summary(of: s)
         session = nil
         nudge = nil
         hoverLift = false

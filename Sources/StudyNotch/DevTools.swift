@@ -1186,6 +1186,13 @@ enum DevTools {
               slept.end == night.deadline && StudyStats.today([slept], now: cal(2026, 11, 19, 8)).minutes == 0
               && StudyStats.week([slept], now: cal(2026, 11, 19, 8))[5].minutes == 30
               && AppModel.record(of: night, at: night.start.addingTimeInterval(600)).end == night.start.addingTimeInterval(600))
+        // 24 min 40 s: the island said "Focused 24 min" and the Record tab counts 24.
+        var almost = night
+        almost.focusSeconds = 24 * 60 + 40
+        almost.distractSeconds = 100
+        check("record: the card after a session shows the minutes the Record tab counts",
+              AppModel.summary(of: almost).focusMinutes == 24 && AppModel.summary(of: almost).distractMinutes == 1
+              && StudyStats.today([AppModel.record(of: almost, at: night.deadline)], now: night.deadline).minutes == 24)
         // The peek shows today's minutes, and StudyNotch stays open for days: nothing is clicked overnight.
         let pastSessions = try? Data(contentsOf: Paths.sessions)
         try? FileManager.default.removeItem(at: Paths.sessions)
