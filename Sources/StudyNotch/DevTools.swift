@@ -98,6 +98,14 @@ enum DevTools {
               && FocusWatcher.classify(zoom, presetAllow: [FocusWatcher.target(zoom)], config: dotted, tempAllow: []).verdict == .allowed)
         check("a site rule still doesn't match an app that only contains it",
               !FocusWatcher.matches("zoom.us", front("zoom.us Helper")) && !FocusWatcher.matches("youtube.com", front("Google Chrome")))
+        // The lists are edited by hand in config.json, often with an address copied from the browser.
+        check("a site pasted with https:// or www. still matches",
+              ["www.youtube.com", "https://www.youtube.com/", " http://youtube.com "].allSatisfy {
+                  FocusWatcher.matches($0, front("Safari", "https://www.youtube.com/watch?v=1")) && FocusWatcher.matches($0, front("Safari", "https://m.youtube.com/"))
+              })
+        check("a pasted page of a site doesn't stand for the whole site",
+              !FocusWatcher.matches("https://www.reddit.com/r/uwaterloo", front("Safari", "https://www.reddit.com/r/all"))
+              && !FocusWatcher.matches("www.youtube.com", front("Safari", "https://notyoutube.com/")))
         check("StudyNotch's own window in front (the course window) isn't drifting",
               FocusWatcher.classify(nil, presetAllow: [], config: config, tempAllow: []).verdict == .neutral)
 

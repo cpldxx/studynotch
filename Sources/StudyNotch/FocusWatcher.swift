@@ -109,9 +109,21 @@ final class FocusWatcher {
         guard !rule.isEmpty else { return false }
         if rule.contains(".") {
             guard let host = info.host else { return info.appName.lowercased() == rule }
-            return host == rule || host.hasSuffix("." + rule)
+            let site = site(rule)
+            return host == site || host.hasSuffix("." + site)
         }
         return info.appName.lowercased().contains(rule)
+    }
+
+    /// A site's entry as `FrontInfo.host` writes a host: "https://www.youtube.com/", copied from the
+    /// address bar, is "youtube.com". One with a page after the site ("reddit.com/r/uwaterloo")
+    /// keeps it and matches nothing: the lists know whole sites only.
+    private static func site(_ rule: String) -> String {
+        var site = rule
+        for scheme in ["https://", "http://"] where site.hasPrefix(scheme) { site.removeFirst(scheme.count) }
+        if site.hasPrefix("www.") { site.removeFirst(4) }
+        if site.hasSuffix("/") { site.removeLast() }
+        return site
     }
 
     /// `info` is nil when StudyNotch's own window is in front (the course window, the Open panel:
