@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import SwiftUI
 import WebKit
 
@@ -116,6 +117,29 @@ enum DevTools {
         check("locate misses unrelated text", CourseStore.shared.locate("Eigenvalues of a symmetric matrix are real numbers.", course: course, hint: nil) == nil)
         check("text cache written", FileManager.default.fileExists(atPath: materials.appendingPathComponent("_text/Lecture 9.pdf.json").path))
         check("normalize ignores spacing", CourseStore.normalize("Dif-\nferen tiable!") == "differentiable")
+        // A PDF may keep "ff" and "ffi" as one joined letter ("di\u{FB00}erentiable"), and PDFKit reads it
+        // that way; the same words picked in a browser, or on another page, have separate letters.
+        let joined = CourseStore.shared.dir("TEST 103").appendingPathComponent("materials/Joined notes.pdf")
+        makePDF(at: joined, pages: ["Definition 4.1 (Di\u{FB00}erentiability). The coe\u{FB03}cients of the a\u{FB03}ne map are the partial derivatives of f.",
+                                    "Theorem 4.2 (Continuity). Differentiability of f at a point gives continuity there."])
+        let joinedRaw = PDFDocument(url: joined)?.page(at: 0)?.string ?? ""
+        let joinedPages = CourseStore.shared.pages(of: joined)
+        check("a PDF's joined letters are read as the letters they stand for",
+              joinedRaw.contains("\u{FB03}") && joinedPages.first?.contains("The coefficients of the affine map") == true)
+        check("a sentence picked with separate letters finds its page, and one picked with joined letters too",
+              CourseStore.shared.locate("The coefficients of the affine map", course: "TEST 103", hint: nil)?.page == 1
+              && CourseStore.shared.locate("The coe\u{FB03}cients of the a\u{FB03}ne map", course: "TEST 103", hint: nil)?.page == 1)
+        let joinedGraph = CourseGraph.extract([(file: "Joined notes.pdf", path: joined.path, pages: joinedPages)])
+        check("a definition's term with joined letters still draws its line", joinedGraph.edges.count == 1)
+        // A text copy written before this, under its PDF's date, is written again.
+        CourseStore.shared.syncText("TEST 103", folders: [])
+        let joinedCopy = CourseStore.shared.dir("TEST 103").appendingPathComponent("text/Joined notes.txt")
+        let joinedDate = (try? FileManager.default.attributesOfItem(atPath: joinedCopy.path))?[.modificationDate] as? Date
+        try? joinedRaw.write(to: joinedCopy, atomically: true, encoding: .utf8)
+        try? FileManager.default.setAttributes([.modificationDate: joinedDate ?? Date()], ofItemAtPath: joinedCopy.path)
+        CourseStore.shared.syncText("TEST 103", folders: [])
+        check("an old text copy with joined letters is written again",
+              (try? String(contentsOf: joinedCopy, encoding: .utf8))?.contains("coefficients of the affine") == true)
         // A dense page holds more than the 3,500 characters that go with a question. A sentence low
         // on it used to be sent without itself or the lines before it: only the page's top went.
         let dense = CourseStore.shared.dir("TEST 102").appendingPathComponent("materials/Course notes.pdf")

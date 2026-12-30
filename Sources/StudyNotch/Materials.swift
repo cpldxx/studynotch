@@ -132,6 +132,8 @@ final class CourseStore {
         var stamp: Date
         var pages: [String]
         var normalized: [String]
+        /// The PDF itself keeps joined letters ("ﬀ"), which `pages` has taken apart.
+        var joined: Bool
     }
 
     private struct DiskCache: Codable {
@@ -327,10 +329,31 @@ final class CourseStore {
         return cache.appendingPathComponent(String(hash, radix: 16) + ".json")
     }
 
+    private static let joinedLetters: [Unicode.Scalar: String] = [
+        "\u{FB00}": "ff", "\u{FB01}": "fi", "\u{FB02}": "fl", "\u{FB03}": "ffi", "\u{FB04}": "ffl",
+        "\u{FB05}": "st", "\u{FB06}": "st",
+    ]
+
+    static func hasJoinedLetters(_ text: String) -> Bool {
+        text.unicodeScalars.contains { joinedLetters[$0] != nil }
+    }
+
+    /// Pure: joined letters taken apart ("di\u{FB00}erentiable" has one letter for its two f's).
+    /// Many PDFs print them, and PDFKit reads some of them back as they are; a browser, the
+    /// student and an AI searching the text all write separate letters.
+    static func separated(_ text: String) -> String {
+        guard hasJoinedLetters(text) else { return text }
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            if let letters = joinedLetters[scalar] { out.append(contentsOf: letters.unicodeScalars) } else { out.append(scalar) }
+        }
+        return String(out)
+    }
+
     /// Letters and digits only, lowercased: line breaks, hyphenation and spacing in a PDF no longer matter.
     static func normalize(_ text: String) -> String {
         var out = String.UnicodeScalarView()
-        for scalar in text.lowercased().unicodeScalars where CharacterSet.alphanumerics.contains(scalar) {
+        for scalar in separated(text).lowercased().unicodeScalars where CharacterSet.alphanumerics.contains(scalar) {
             out.append(scalar)
         }
         return String(out)
@@ -366,7 +389,12 @@ final class CourseStore {
                 try? data.write(to: cacheFile, options: .atomic)
             }
         }
-        let result = Indexed(stamp: stamp, pages: pages ?? [], normalized: (pages ?? []).map(Self.normalize))
+        // The kept text is what the PDF says; its joined letters are taken apart on the way out, so
+        // text kept by an earlier version is read the same way.
+        let raw = pages ?? []
+        let plain = raw.map(Self.separated)
+        let result = Indexed(stamp: stamp, pages: plain, normalized: plain.map(Self.normalize),
+                             joined: raw.contains(where: Self.hasJoinedLetters))
         lock.lock()
         cache[url.path] = result
         lock.unlock()
@@ -429,7 +457,10 @@ final class CourseStore {
             // A text copy carries its PDF's date. Any other date means the PDF changed or the
             // name belonged to another PDF (an older one included): write it again.
             let have = (try? fm.attributesOfItem(atPath: target.path))?[.modificationDate] as? Date
-            if have.map({ abs($0.timeIntervalSince(indexed.stamp)) > 0.001 }) ?? true {
+            // A copy from before joined letters were taken apart has the right date and the wrong words.
+            let stale = have != nil && indexed.joined
+                && Self.hasJoinedLetters((try? String(contentsOf: target, encoding: .utf8)) ?? "")
+            if stale || have.map({ abs($0.timeIntervalSince(indexed.stamp)) > 0.001 }) ?? true {
                 try? Self.textFile(name: pdf.lastPathComponent, pages: indexed.pages)
                     .write(to: target, atomically: true, encoding: .utf8)
                 try? fm.setAttributes([.modificationDate: indexed.stamp], ofItemAtPath: target.path)
